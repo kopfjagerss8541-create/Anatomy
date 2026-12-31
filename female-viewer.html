@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f1722">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<title>Anatomy Atlas 3D — Female Model</title>
+<style>
+  :root {
+    --bg: #0b1118; --panel: #111a24; --panel2: #172330;
+    --border: #25364a; --text: #e6edf5; --muted: #8ea3b8;
+    --accent: #f472b6; --accent2: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; }
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .sex-switch { display: flex; gap: 4px; background: #0b1118; padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+  .sex-switch a, .sex-switch span {
+    text-decoration: none; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; color: var(--muted);
+  }
+  .sex-switch .active { background: #3b1d33; color: var(--accent); border: 1px solid #6b2e5a; }
+  #status { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .workspace { display: grid; grid-template-columns: 310px 1fr; flex: 1; min-height: 0; }
+  aside { background: var(--panel); border-right: 1px solid var(--border); padding: 12px; overflow-y: auto; }
+  h3 { margin: 12px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  h3:first-child { margin-top: 0; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  button, select, input[type=search] {
+    font: inherit; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 10px; font-size: 13px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); background: #1c2c3d; }
+  .grow { flex: 1; }
+  .layer-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin: 3px 0;
+    border-radius: 7px; background: var(--panel2); cursor: pointer; font-size: 13px; text-transform: capitalize;
+  }
+  label.ctrl { display: block; margin: 8px 0; font-size: 12px; color: var(--muted); }
+  input[type=range] { width: 100%; accent-color: var(--accent); margin-top: 4px; }
+  input[type=search] { width: 100%; }
+  #results { max-height: 170px; overflow-y: auto; margin-top: 6px; border: 1px solid var(--border); border-radius: 7px; background: #0d151e; }
+  #results:empty { display: none; }
+  #results button { display: block; width: 100%; text-align: left; border: none; border-bottom: 1px solid #1b2837; border-radius: 0; background: none; padding: 6px 9px; font-size: 12px; }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 10px; margin: 8px 0; }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--accent2); margin-bottom: 4px; }
+  #view { position: relative; background: radial-gradient(circle at 50% 35%, #23182a 0%, #090e15 100%); overflow: hidden; min-height: 0; }
+  #tag {
+    position: absolute; top: 12px; left: 12px; max-width: calc(100% - 24px);
+    background: rgba(11, 17, 24, 0.86); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 12px; font-size: 13px; font-weight: 600; pointer-events: none;
+  }
+  #loader {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(11, 17, 24, 0.94); z-index: 20; gap: 10px; padding: 20px; text-align: center;
+  }
+  @media (max-width: 780px) {
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 54vh 1fr; }
+    #view { order: 1; }
+    aside { order: 2; border-right: none; border-top: 1px solid var(--border); }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>Anatomy Atlas 3D</h1>
+      <div class="sex-switch">
+        <a href="index.html">Male</a>
+        <span class="active">Female</span>
+      </div>
+    </div>
+    <span id="status">Loading female GLB…</span>
+  </header>
+
+  <div class="workspace">
+    <aside>
+      <h3>System Layers</h3>
+      <div class="row">
+        <button id="showAll" class="grow">Show All</button>
+        <button id="hideAll" class="grow">Hide All</button>
+      </div>
+      <div id="layers"></div>
+
+      <h3>Cutting Plane</h3>
+      <select id="plane" style="width:100%">
+        <option value="0">None</option>
+        <option value="1">Sagittal (Left / Right)</option>
+        <option value="2">Coronal (Front / Back)</option>
+        <option value="3">Transverse (Upper / Lower)</option>
+      </select>
+      <label class="ctrl">Cut position <input id="cut" type="range" min="-1" max="1" step="0.01" value="0"></label>
+      <label class="layer-item"><input id="flip" type="checkbox"> Reverse cut</label>
+
+      <h3>Find Structure</h3>
+      <input id="search" type="search" placeholder="e.g. uterus, heart, femur, lung">
+      <div id="results"></div>
+
+      <div class="card">
+        <div class="card-title" id="selName">Tap any structure</div>
+        <div id="selMeta" style="font-size:12px;color:var(--muted)">Select a mesh on the female model to inspect, isolate, or hide it.</div>
+        <label class="ctrl">Selected opacity <input id="opacity" type="range" min="0.1" max="1" step="0.05" value="1"></label>
+        <div class="row">
+          <button id="hideSel" class="grow">Remove</button>
+          <button id="isolateSel" class="grow">Isolate</button>
+        </div>
+        <div class="row">
+          <button id="restoreAll" class="grow">Restore All</button>
+          <button id="speakBtn" class="grow">Read Aloud</button>
+        </div>
+      </div>
+
+      <div style="font-size:11px;color:var(--muted);margin-top:8px">
+        Female model: <b>Open Anatomy 3D</b> (CC BY 4.0, adapted from BodyParts3D, HuBMAP Human Reference Atlas &amp; MakeHuman). 133+ individually selectable meshes including skin, skeleton, muscles, organs, vessels, nerves &amp; uterus.
+      </div>
+    </aside>
+
+    <section id="view">
+      <div id="tag">Female Anatomy<small>Drag to rotate · Wheel to zoom · Right-drag to pan</small></div>
+      <div id="loader">
+        <div style="font-size:18px;font-weight:700">Loading Female Anatomy</div>
+        <div id="loaderText" style="font-size:13px;color:var(--muted)">Downloading anatomy-female.glb (7.8 MB)…</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const $ = id => document.getElementById(id);
+const view = $('view');
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, view.clientWidth / Math.max(1, view.clientHeight), 0.01, 50);
+camera.position.set(0, 0.9, 2.8);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(view.clientWidth, view.clientHeight);
+renderer.localClippingEnabled = true;
+view.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.85, 0);
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.3));
+const dir1 = new THREE.DirectionalLight(0xffffff, 1.2); dir1.position.set(2, 3, 3); scene.add(dir1);
+const dir2 = new THREE.DirectionalLight(0x88bbff, 0.7); dir2.position.set(-2, 1, -2); scene.add(dir2);
+
+const clipPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 100);
+const meshes = [];
+const groups = {};
+let selected = null;
+let savedColor = null;
+let modelCenter = new THREE.Vector3(0, 0.85, 0);
+let modelSize = new THREE.Vector3(1, 1.7, 0.5);
+
+function pretty(name) {
+  return (name || 'structure').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
+loader.load(
+  './anatomy-female.glb',
+  gltf => {
+    const root = gltf.scene;
+    scene.add(root);
+
+    const box = new THREE.Box3().setFromObject(root);
+    box.getCenter(modelCenter);
+    box.getSize(modelSize);
+    controls.target.copy(modelCenter);
+    camera.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.05, modelCenter.z + modelSize.y * 1.65);
+    controls.update();
+
+    root.traverse(obj => {
+      if (['skin','skeleton','muscles','organs','vessels','nerves'].includes(obj.name)) {
+        groups[obj.name] = obj;
+      }
+      if (obj.isMesh) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        obj.material = mats.length === 1 ? mats[0].clone() : mats.map(m => m.clone());
+        const mList = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mList) {
+          m.clippingPlanes = [clipPlane];
+          m.side = THREE.DoubleSide;
+          m.transparent = true;
+        }
+        if (obj.parent && obj.parent.name === 'skin') {
+          for (const m of mList) m.opacity = 0.25;
+        }
+        meshes.push(obj);
+      }
+    });
+
+    const layerNames = Object.keys(groups);
+    for (const name of layerNames) {
+      const label = document.createElement('label');
+      label.className = 'layer-item';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = true;
+      cb.dataset.group = name;
+      cb.onchange = () => { groups[name].visible = cb.checked; };
+      label.append(cb, ' ' + name);
+      $('layers').append(label);
+    }
+
+    $('showAll').onclick = () => {
+      layerNames.forEach(n => groups[n].visible = true);
+      document.querySelectorAll('#layers input').forEach(x => x.checked = true);
+    };
+    $('hideAll').onclick = () => {
+      layerNames.forEach(n => groups[n].visible = false);
+      document.querySelectorAll('#layers input').forEach(x => x.checked = false);
+    };
+
+    $('loader').style.display = 'none';
+    $('status').textContent = `${meshes.length} female structures ready`;
+  },
+  xhr => {
+    if (xhr.total) $('loaderText').textContent = `Downloading female model… ${Math.round(xhr.loaded / xhr.total * 100)}%`;
+  },
+  err => {
+    $('status').textContent = 'Load failed';
+    $('loaderText').textContent = 'Failed to load anatomy-female.glb: ' + err.message;
+  }
+);
+
+function selectMesh(obj) {
+  if (selected && savedColor) {
+    const m = Array.isArray(selected.material) ? selected.material[0] : selected.material;
+    m.emissive?.setHex(savedColor);
+  }
+  selected = obj;
+  if (!obj) return;
+  const m = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+  savedColor = m.emissive ? m.emissive.getHex() : 0x000000;
+  m.emissive?.setHex(0x885500);
+  const label = pretty(obj.name || obj.parent?.name);
+  const sys = pretty(obj.parent?.name || 'Anatomy');
+  $('selName').textContent = label;
+  $('selMeta').textContent = `System: ${sys}`;
+  $('tag').innerHTML = `${label}<small>${sys}</small>`;
+  $('opacity').value = m.opacity ?? 1;
+}
+
+const raycaster = new THREE.Raycaster();
+const ptr = new THREE.Vector2();
+let downPos = null;
+renderer.domElement.addEventListener('pointerdown', e => { downPos = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downPos || Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 6) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(ptr, camera);
+  const visible = meshes.filter(m => {
+    let cur = m;
+    while (cur) { if (!cur.visible) return false; cur = cur.parent; }
+    return true;
+  });
+  const hits = raycaster.intersectObjects(visible, false);
+  if (hits.length) selectMesh(hits[0].object);
+});
+
+function updateClip() {
+  const p = +$('plane').value;
+  if (!p) { clipPlane.constant = 100; return; }
+  const sign = $('flip').checked ? -1 : 1;
+  const t = +$('cut').value;
+  if (p === 1) {
+    clipPlane.normal.set(sign, 0, 0);
+    clipPlane.constant = (modelCenter.x + t * modelSize.x * 0.6) * (-sign);
+  } else if (p === 2) {
+    clipPlane.normal.set(0, 0, sign);
+    clipPlane.constant = (modelCenter.z + t * modelSize.z * 0.8) * (-sign);
+  } else {
+    clipPlane.normal.set(0, sign, 0);
+    clipPlane.constant = (modelCenter.y + t * modelSize.y * 0.55) * (-sign);
+  }
+}
+['plane','cut','flip'].forEach(id => $(id).addEventListener('input', updateClip));
+
+$('opacity').oninput = () => {
+  if (!selected) return;
+  const ms = Array.isArray(selected.material) ? selected.material : [selected.material];
+  ms.forEach(m => m.opacity = +$('opacity').value);
+};
+$('hideSel').onclick = () => { if (selected) selected.visible = false; };
+$('isolateSel').onclick = () => { if (selected) meshes.forEach(m => m.visible = (m === selected)); };
+$('restoreAll').onclick = () => { meshes.forEach(m => m.visible = true); };
+$('speakBtn').onclick = () => {
+  if (!selected || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(`${pretty(selected.name)}. Part of ${pretty(selected.parent?.name)} system.`));
+};
+$('search').oninput = () => {
+  const q = $('search').value.toLowerCase().trim();
+  $('results').replaceChildren();
+  if (!q) return;
+  meshes.filter(m => (m.name || '').toLowerCase().includes(q)).slice(0, 60).forEach(m => {
+    const b = document.createElement('button');
+    b.textContent = pretty(m.name);
+    b.onclick = () => { m.visible = true; selectMesh(m); };
+    $('results').append(b);
+  });
+};
+
+window.addEventListener('resize', () => {
+  camera.aspect = view.clientWidth / Math.max(1, view.clientHeight);
+  camera.updateProjectionMatrix();
+  renderer.setSize(view.clientWidth, view.clientHeight);
+});
+
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>
