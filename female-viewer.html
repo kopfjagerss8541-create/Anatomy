@@ -280,12 +280,18 @@ const view = $('view');
 
 // Color palette by system
 const SYS_COLORS = {
-  skin:     0xd4a485,
-  skeleton: 0xe3d6b8,
-  muscles:  0xb83c39,
-  organs:   0x9e5a50,
-  vessels:  0xc92534,
-  nerves:   0xe8c44d
+  '1: Skeletal system':     0xe6d8b5,
+  '2: Muscular system':     0xc03b38,
+  '3: Arteries':            0xd92638,
+  '4: Veins':               0x2f6ee0,
+  '5: Heart':               0xa31b26,
+  '6: Respiratory':         0xd48d99,
+  '7: Digestive':           0xc27858,
+  '8: Urinary':             0x9e5a44,
+  '9: Reproductive':        0xd96b96,
+  '10: Endocrine & Lymph':  0x58a363,
+  '11: Nervous & Sense':    0xe8c44d,
+  '12: Skin (Surface)':     0xd9a785
 };
 const SYS_INFO = {
   skin: 'Outer protective integumentary covering providing barrier defense, thermoregulation, and sensation.',
@@ -298,18 +304,13 @@ const SYS_INFO = {
 
 function organColor(name, sys) {
   const n = (name || '').toLowerCase();
-  if (sys === 'vessels') return /vein|vena|jugular/.test(n) ? 0x356cd6 : 0xc92534;
-  if (sys === 'organs') {
-    if (/uterus|ovary|vagina|fallopian/.test(n)) return 0xd46a92;
-    if (/heart|ventricle|atrium/.test(n)) return 0xa81f29;
-    if (/lung|trachea|bronch/.test(n)) return 0xcf8c94;
-    if (/liver/.test(n)) return 0x7d3629;
-    if (/kidney|renal/.test(n)) return 0x7a3330;
-    if (/brain|cereb/.test(n)) return 0xdeb09e;
-    if (/stomach|intestin|colon|bowel/.test(n)) return 0xc47e62;
-    if (/bladder/.test(n)) return 0xd19a5a;
-    if (/spleen/.test(n)) return 0x6b3248;
-  }
+  if (/liver/.test(n)) return 0x7d3528;
+  if (/gallbladder/.test(n)) return 0x5b8a42;
+  if (/spleen/.test(n)) return 0x783552;
+  if (/kidney/.test(n)) return 0x7a3330;
+  if (/bladder/.test(n)) return 0xd49a54;
+  if (/brain|cerebellum/.test(n)) return 0xdfb09c;
+  if (/eye_/.test(n)) return 0xe8eef5;
   return SYS_COLORS[sys] ?? 0x99aabb;
 }
 
@@ -375,12 +376,20 @@ function pretty(name) {
   return (name || 'structure').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
 function findSys(obj) {
-  let cur = obj;
-  while (cur) {
-    if (SYS_COLORS[cur.name]) return cur.name;
-    cur = cur.parent;
-  }
-  return 'organs';
+  const n = (obj.name || '').toLowerCase();
+  if (n === 'skin') return '12: Skin (Surface)';
+  if (n === 'heart' || n === 'coronary_arteries') return '5: Heart';
+  if (/vein|vena_cava/.test(n)) return '4: Veins';
+  if (/aorta|arter|carotid|pulmonary_vessels/.test(n)) return '3: Arteries';
+  if (/uterus|ovary|fallopian|vagina|breast/.test(n)) return '9: Reproductive';
+  if (/kidney|ureter|bladder/.test(n)) return '8: Urinary';
+  if (/adrenal|pituitary|spleen|thymus/.test(n)) return '10: Endocrine & Lymph';
+  if (/larynx|trachea|bronch|lung|diaphragm|pharynx/.test(n)) return '6: Respiratory';
+  if (/tongue|salivary|esophagus|stomach|liver|gallbladder|pancreas|intestin|colon|appendix/.test(n)) return '7: Digestive';
+  if (/brain|cerebellum|cranial_nerves|spinal_cord|eye_/.test(n)) return '11: Nervous & Sense';
+  if (/skull|mandible|teeth|spine|sternum|ribs|clavicle|scapula|humerus|forearm_[lr]|hand_[lr]|pelvis|femur|patella|lower_leg|foot_[lr]/.test(n)) return '1: Skeletal system';
+  if (/muscle|abdominal|adductor|calf|deltoid|gluteal|hamstring|iliopsoas|intercostal|pelvic_floor|quadriceps|rotator_cuff|trapezius|shin/.test(n)) return '2: Muscular system';
+  return '7: Digestive';
 }
 
 const loader = new GLTFLoader();
@@ -399,19 +408,22 @@ loader.load(
     controls.update();
 
     const counts = {};
+    const sysMeshes = {};
     root.traverse(obj => {
-      if (SYS_COLORS[obj.name]) groups[obj.name] = obj;
       if (obj.isMesh) {
         const sys = findSys(obj);
         counts[sys] = (counts[sys] || 0) + 1;
+        (sysMeshes[sys] = sysMeshes[sys] || []).push(obj);
         const col = organColor(obj.name, sys);
+        const isSkin = sys.startsWith('12:');
         const mat = new THREE.MeshStandardMaterial({
           color: col,
-          roughness: sys === 'skeleton' ? 0.65 : sys === 'vessels' ? 0.35 : 0.55,
-          metalness: 0.05,
+          vertexColors: false,
+          roughness: sys.startsWith('1:') ? 0.62 : (sys.startsWith('3:') || sys.startsWith('4:')) ? 0.35 : 0.52,
+          metalness: 0.04,
           side: THREE.DoubleSide,
-          transparent: sys === 'skin',
-          opacity: sys === 'skin' ? 0.22 : 1.0,
+          transparent: isSkin,
+          opacity: isSkin ? 0.20 : 1.0,
           clippingPlanes: [clipPlane]
         });
         obj.material = mat;
@@ -429,13 +441,18 @@ loader.load(
       }
     });
 
-    const layerNames = Object.keys(groups);
+    const layerNames = Object.keys(SYS_COLORS).filter(k => (counts[k] || 0) > 0);
     for (const name of layerNames) {
+      const grpState = { visible: !name.startsWith('12:') };
+      groups[name] = {
+        get visible() { return grpState.visible; },
+        set visible(v) { grpState.visible = v; (sysMeshes[name] || []).forEach(m => m.visible = v); }
+      };
       const label = document.createElement('label');
       label.className = 'layer-item';
       const cb = document.createElement('input');
       cb.type = 'checkbox';
-      cb.checked = name !== 'skin';
+      cb.checked = grpState.visible;
       cb.dataset.group = name;
       groups[name].visible = cb.checked;
       cb.onchange = () => { groups[name].visible = cb.checked; };
@@ -456,7 +473,7 @@ loader.load(
     };
     $('showAll').onclick = () => { layerNames.forEach(n => groups[n].visible = true); syncChecks(); };
     $('hideAll').onclick = () => { layerNames.forEach(n => groups[n].visible = false); syncChecks(); };
-    $('presetSkel').onclick = () => { layerNames.forEach(n => groups[n].visible = (n === 'skeleton')); syncChecks(); };
+    $('presetSkel').onclick = () => { layerNames.forEach(n => groups[n].visible = (n.startsWith('1:'))); syncChecks(); };
 
     $('loader').style.display = 'none';
     $('status').textContent = `${meshes.length} colored structures ready`;
