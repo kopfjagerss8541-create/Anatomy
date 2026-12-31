@@ -11,7 +11,7 @@
   :root {
     --bg: #0b1118; --panel: #111a24; --panel2: #172330;
     --border: #25364a; --text: #e6edf5; --muted: #8ea3b8;
-    --accent: #f472b6; --accent2: #f59e0b;
+    --accent: #f472b6; --accent2: #f59e0b; --danger: #ef4444; --ok: #22c55e;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; }
@@ -28,8 +28,17 @@
   }
   .sex-switch .active { background: #3b1d33; color: var(--accent); border: 1px solid #6b2e5a; }
   #status { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .workspace { display: grid; grid-template-columns: 310px 1fr; flex: 1; min-height: 0; }
-  aside { background: var(--panel); border-right: 1px solid var(--border); padding: 12px; overflow-y: auto; }
+  .workspace { display: grid; grid-template-columns: 340px 1fr; flex: 1; min-height: 0; }
+  aside { background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .tabs { display: grid; grid-template-columns: repeat(6, 1fr); border-bottom: 1px solid var(--border); background: #0e1620; flex-shrink: 0; }
+  .tab {
+    background: none; border: none; color: var(--muted); padding: 9px 4px; font-size: 11px; font-weight: 600;
+    cursor: pointer; border-bottom: 2px solid transparent; transition: .15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--panel); }
+  .pane { display: none; padding: 12px; overflow-y: auto; flex: 1; }
+  .pane.active { display: block; }
   h3 { margin: 12px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   h3:first-child { margin-top: 0; }
   .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
@@ -37,35 +46,57 @@
     font: inherit; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
     border-radius: 7px; padding: 7px 10px; font-size: 13px;
   }
-  button { cursor: pointer; }
+  button { cursor: pointer; transition: .12s; }
   button:hover { border-color: var(--accent); background: #1c2c3d; }
+  button.primary { background: #ec4899; border-color: #ec4899; color: #fff; font-weight: 700; }
+  button.danger { border-color: #5c262b; color: #fca5a5; }
+  button.active-pill { background: #3b1d33; border-color: var(--accent); color: var(--accent); }
   .grow { flex: 1; }
-  .layer-item {
-    display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin: 3px 0;
-    border-radius: 7px; background: var(--panel2); cursor: pointer; font-size: 13px; text-transform: capitalize;
-  }
   label.ctrl { display: block; margin: 8px 0; font-size: 12px; color: var(--muted); }
+  label.ctrl span.val { float: right; color: var(--text); font-variant-numeric: tabular-nums; }
   input[type=range] { width: 100%; accent-color: var(--accent); margin-top: 4px; }
   input[type=search] { width: 100%; }
-  #results { max-height: 170px; overflow-y: auto; margin-top: 6px; border: 1px solid var(--border); border-radius: 7px; background: #0d151e; }
+  .layer-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin: 3px 0;
+    border-radius: 7px; background: var(--panel2); border: 1px solid transparent; cursor: pointer; font-size: 13px; text-transform: capitalize;
+  }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .count { margin-left: auto; font-size: 11px; color: var(--muted); }
+  #results { max-height: 190px; overflow-y: auto; margin-top: 6px; border: 1px solid var(--border); border-radius: 7px; background: #0d151e; }
   #results:empty { display: none; }
-  #results button { display: block; width: 100%; text-align: left; border: none; border-bottom: 1px solid #1b2837; border-radius: 0; background: none; padding: 6px 9px; font-size: 12px; }
+  #results button { display: block; width: 100%; text-align: left; border: none; border-bottom: 1px solid #1b2837; border-radius: 0; background: none; padding: 7px 10px; font-size: 12px; }
   .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 10px; margin: 8px 0; }
   .card-title { font-size: 15px; font-weight: 700; color: var(--accent2); margin-bottom: 4px; }
+  .meta-grid { display: grid; grid-template-columns: 92px 1fr; gap: 4px 8px; font-size: 12px; margin-top: 6px; }
+  .meta-k { color: var(--muted); }
+  .note { font-size: 11px; color: var(--muted); background: #0d1620; border: 1px solid var(--border); border-radius: 7px; padding: 8px; margin: 8px 0; }
   #view { position: relative; background: radial-gradient(circle at 50% 35%, #23182a 0%, #090e15 100%); overflow: hidden; min-height: 0; }
   #tag {
     position: absolute; top: 12px; left: 12px; max-width: calc(100% - 24px);
-    background: rgba(11, 17, 24, 0.86); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px 12px; font-size: 13px; font-weight: 600; pointer-events: none;
+    background: rgba(11, 17, 24, 0.86); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
+    font-size: 13px; font-weight: 600; pointer-events: none;
   }
+  #tag small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .cam-bar {
+    position: absolute; bottom: 12px; right: 12px; display: flex; gap: 5px; flex-wrap: wrap;
+    background: rgba(11, 17, 24, 0.78); backdrop-filter: blur(8px); border: 1px solid var(--border);
+    padding: 5px; border-radius: 9px;
+  }
+  .cam-bar button { padding: 5px 8px; font-size: 11px; background: #162230; }
   #loader {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
     background: rgba(11, 17, 24, 0.94); z-index: 20; gap: 10px; padding: 20px; text-align: center;
   }
+  .micro-svg { width: 100%; background: #0c141d; border: 1px solid var(--border); border-radius: 8px; display: block; margin: 8px 0; }
+  .quiz-opt { display: block; width: 100%; text-align: left; margin: 5px 0; }
+  .quiz-opt.correct { background: #143823; border-color: var(--ok); color: #bbf7d0; }
+  .quiz-opt.wrong { background: #3f181c; border-color: var(--danger); color: #fecaca; }
   @media (max-width: 780px) {
-    .workspace { grid-template-columns: 1fr; grid-template-rows: 54vh 1fr; }
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 52vh 1fr; }
     #view { order: 1; }
     aside { order: 2; border-right: none; border-top: 1px solid var(--border); }
+    .cam-bar { bottom: 8px; right: 8px; left: 8px; justify-content: center; }
   }
 </style>
 <script type="importmap">
@@ -92,48 +123,144 @@
 
   <div class="workspace">
     <aside>
-      <h3>System Layers</h3>
-      <div class="row">
-        <button id="showAll" class="grow">Show All</button>
-        <button id="hideAll" class="grow">Hide All</button>
+      <div class="tabs">
+        <button class="tab active" data-tab="layers">Layers</button>
+        <button class="tab" data-tab="dissect">Dissect</button>
+        <button class="tab" data-tab="info">Search</button>
+        <button class="tab" data-tab="physio">Physio</button>
+        <button class="tab" data-tab="micro">Micro</button>
+        <button class="tab" data-tab="quiz">Quiz</button>
       </div>
-      <div id="layers"></div>
 
-      <h3>Cutting Plane</h3>
-      <select id="plane" style="width:100%">
-        <option value="0">None</option>
-        <option value="1">Sagittal (Left / Right)</option>
-        <option value="2">Coronal (Front / Back)</option>
-        <option value="3">Transverse (Upper / Lower)</option>
-      </select>
-      <label class="ctrl">Cut position <input id="cut" type="range" min="-1" max="1" step="0.01" value="0"></label>
-      <label class="layer-item"><input id="flip" type="checkbox"> Reverse cut</label>
-
-      <h3>Find Structure</h3>
-      <input id="search" type="search" placeholder="e.g. uterus, heart, femur, lung">
-      <div id="results"></div>
-
-      <div class="card">
-        <div class="card-title" id="selName">Tap any structure</div>
-        <div id="selMeta" style="font-size:12px;color:var(--muted)">Select a mesh on the female model to inspect, isolate, or hide it.</div>
-        <label class="ctrl">Selected opacity <input id="opacity" type="range" min="0.1" max="1" step="0.05" value="1"></label>
+      <!-- LAYERS -->
+      <div class="pane active" id="tab-layers">
+        <h3>Dissection Layers</h3>
         <div class="row">
-          <button id="hideSel" class="grow">Remove</button>
+          <button id="showAll" class="grow">Show All</button>
+          <button id="hideAll" class="grow">Hide All</button>
+          <button id="presetSkel" class="grow">Skeleton</button>
+        </div>
+        <div id="layers"></div>
+
+        <h3>Assembly View</h3>
+        <label class="ctrl">Exploded view <span class="val" id="explodeVal">0%</span>
+          <input id="explode" type="range" min="0" max="1.5" step="0.02" value="0">
+        </label>
+        <label class="ctrl">Selected opacity <span class="val" id="opVal">100%</span>
+          <input id="opacity" type="range" min="0.1" max="1" step="0.05" value="1">
+        </label>
+        <div class="note">
+          <b>Female model:</b> Open Anatomy 3D (CC BY 4.0, adapted from BodyParts3D, HuBMAP Human Reference Atlas &amp; MakeHuman). Colored automatically by anatomical system and organ type.
+        </div>
+      </div>
+
+      <!-- DISSECT -->
+      <div class="pane" id="tab-dissect">
+        <h3>Section Cut Plane</h3>
+        <select id="plane" style="width:100%">
+          <option value="0">None (Full model)</option>
+          <option value="1">Sagittal (Left / Right)</option>
+          <option value="2">Coronal (Front / Back)</option>
+          <option value="3">Transverse (Upper / Lower)</option>
+          <option value="4">Oblique (Custom angle)</option>
+        </select>
+        <label class="ctrl">Cut position <span class="val" id="cutVal">0.00</span>
+          <input id="cut" type="range" min="-1" max="1" step="0.01" value="0">
+        </label>
+        <label class="ctrl">Oblique angle <span class="val" id="angleVal">45°</span>
+          <input id="angle" type="range" min="0" max="360" step="1" value="45">
+        </label>
+        <label class="layer-item"><input id="flip" type="checkbox"> Reverse cut direction</label>
+
+        <h3>Virtual Dissection Actions</h3>
+        <div class="row">
+          <button id="hideSel" class="danger grow">Remove Selected</button>
           <button id="isolateSel" class="grow">Isolate</button>
         </div>
         <div class="row">
+          <button id="undo" class="grow">Undo Last</button>
           <button id="restoreAll" class="grow">Restore All</button>
-          <button id="speakBtn" class="grow">Read Aloud</button>
         </div>
       </div>
 
-      <div style="font-size:11px;color:var(--muted);margin-top:8px">
-        Female model: <b>Open Anatomy 3D</b> (CC BY 4.0, adapted from BodyParts3D, HuBMAP Human Reference Atlas &amp; MakeHuman). 133+ individually selectable meshes including skin, skeleton, muscles, organs, vessels, nerves &amp; uterus.
+      <!-- SEARCH & INFO -->
+      <div class="pane" id="tab-info">
+        <h3>Find Structure</h3>
+        <input id="search" type="search" placeholder="e.g. uterus, heart, femur, lung, aorta">
+        <div id="results"></div>
+
+        <div class="card">
+          <div class="card-title" id="selName">No structure selected</div>
+          <div id="infoSummary" style="font-size:12px;color:var(--muted)">Tap any structure on the 3D model or search above to inspect its anatomical details.</div>
+          <div class="meta-grid" id="infoMeta"></div>
+          <div class="row" style="margin-top:10px">
+            <button id="speakBtn" class="grow">Read Aloud</button>
+            <button id="focusBtn" class="grow">Focus &amp; Zoom</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PHYSIOLOGY -->
+      <div class="pane" id="tab-physio">
+        <h3>Physiological Animations</h3>
+        <div class="row">
+          <button class="phys-btn grow active-pill" data-phys="off">Off</button>
+          <button class="phys-btn grow" data-phys="heart">Heartbeat</button>
+          <button class="phys-btn grow" data-phys="breath">Breathing</button>
+        </div>
+        <div class="row">
+          <button class="phys-btn grow" data-phys="nerve">Nerve Pulse</button>
+          <button class="phys-btn grow" data-phys="digest">Peristalsis</button>
+        </div>
+        <label class="ctrl">Playback speed <span class="val" id="speedVal">1.0×</span>
+          <input id="physSpeed" type="range" min="0.2" max="3" step="0.1" value="1">
+        </label>
+        <div class="row"><button id="physPause" class="grow">Pause</button></div>
+        <div class="card">
+          <div class="card-title" id="physTitle">Select an animation</div>
+          <div id="physDesc" style="font-size:12px;color:var(--muted)">Watch live cardiac pulsing, lung expansion, nerve signal glow, or digestive waves directly on the female 3D meshes.</div>
+        </div>
+      </div>
+
+      <!-- MICRO -->
+      <div class="pane" id="tab-micro">
+        <h3>Scale Explorer (Macro → Micro)</h3>
+        <select id="microSelect" style="width:100%">
+          <option value="nephron">Kidney → Nephron (Filtration unit)</option>
+          <option value="alveolus">Lung → Alveolus (Gas exchange)</option>
+          <option value="neuron">Nervous → Neuron (Action potential)</option>
+          <option value="sarcomere">Muscle → Sarcomere (Contraction)</option>
+          <option value="skin">Integumentary → Skin Layers</option>
+          <option value="osteon">Bone → Osteon (Compact bone)</option>
+          <option value="cell">Cell → Mitochondrion &amp; Organelles</option>
+        </select>
+        <div id="microDiagram"></div>
+        <div class="card" id="microInfo"></div>
+      </div>
+
+      <!-- QUIZ -->
+      <div class="pane" id="tab-quiz">
+        <h3>Identification Quiz</h3>
+        <div class="row" style="align-items:center;justify-content:space-between">
+          <span style="font-size:12px;color:var(--muted)">Score: <b id="quizScore" style="color:var(--text)">0 / 0</b></span>
+          <button id="quizNew" class="primary">Next Question</button>
+        </div>
+        <div class="card">
+          <div style="font-size:13px;font-weight:600;margin-bottom:6px" id="quizPrompt">Press "Next Question" to highlight a random female structure in gold.</div>
+          <div id="quizOptions"></div>
+          <div id="quizFeedback" style="font-size:12px;margin-top:6px"></div>
+        </div>
       </div>
     </aside>
 
     <section id="view">
       <div id="tag">Female Anatomy<small>Drag to rotate · Wheel to zoom · Right-drag to pan</small></div>
+      <div class="cam-bar">
+        <button id="front">Front</button>
+        <button id="back">Back</button>
+        <button id="side">Side</button>
+        <button id="reset">Reset</button>
+      </div>
       <div id="loader">
         <div style="font-size:18px;font-weight:700">Loading Female Anatomy</div>
         <div id="loaderText" style="font-size:13px;color:var(--muted)">Downloading anatomy-female.glb (7.8 MB)…</div>
@@ -151,6 +278,68 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const $ = id => document.getElementById(id);
 const view = $('view');
 
+// Color palette by system
+const SYS_COLORS = {
+  skin:     0xd4a485,
+  skeleton: 0xe3d6b8,
+  muscles:  0xb83c39,
+  organs:   0x9e5a50,
+  vessels:  0xc92534,
+  nerves:   0xe8c44d
+};
+const SYS_INFO = {
+  skin: 'Outer protective integumentary covering providing barrier defense, thermoregulation, and sensation.',
+  skeleton: 'Provides structural support, protects vital organs, anchors muscles, and stores bone marrow and minerals.',
+  muscles: 'Generates contractile force for posture, locomotion, breathing, and joint stabilization.',
+  organs: 'Performs visceral functions including circulation, respiration, digestion, filtration, and reproduction.',
+  vessels: 'Transports oxygenated blood, nutrients, hormones, and metabolic wastes throughout the body.',
+  nerves: 'Integrates sensory input, coordinates motor output, and regulates autonomic homeostasis.'
+};
+
+function organColor(name, sys) {
+  const n = (name || '').toLowerCase();
+  if (sys === 'vessels') return /vein|vena|jugular/.test(n) ? 0x356cd6 : 0xc92534;
+  if (sys === 'organs') {
+    if (/uterus|ovary|vagina|fallopian/.test(n)) return 0xd46a92;
+    if (/heart|ventricle|atrium/.test(n)) return 0xa81f29;
+    if (/lung|trachea|bronch/.test(n)) return 0xcf8c94;
+    if (/liver/.test(n)) return 0x7d3629;
+    if (/kidney|renal/.test(n)) return 0x7a3330;
+    if (/brain|cereb/.test(n)) return 0xdeb09e;
+    if (/stomach|intestin|colon|bowel/.test(n)) return 0xc47e62;
+    if (/bladder/.test(n)) return 0xd19a5a;
+    if (/spleen/.test(n)) return 0x6b3248;
+  }
+  return SYS_COLORS[sys] ?? 0x99aabb;
+}
+
+const MICRO_DATA = {
+  nephron: { title:'Nephron — Renal Filtration Unit', scale:'Kidney → Cortex/Medulla → Nephron (~30–40 mm)', desc:'Each kidney holds ~1 million nephrons. Glomerular filtration into Bowman\'s capsule is followed by selective reabsorption and secretion along the PCT, Loop of Henle, DCT, and collecting duct.', svg:`<svg class="micro-svg" viewBox="0 0 300 120"><circle cx="52" cy="48" r="22" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><path d="M38 48 Q52 26 66 48 Q52 70 38 48" fill="none" stroke="#ef4444" stroke-width="3"/><path d="M74 48 L120 48 L120 96 L155 96 L155 48 L210 48 L245 48 L245 104" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/><text x="52" y="84" fill="#cbd5e1" font-size="9" text-anchor="middle">Glomerulus</text><text x="138" y="112" fill="#f59e0b" font-size="9" text-anchor="middle">Loop of Henle</text></svg>` },
+  alveolus: { title:'Alveolus — Gas Exchange Unit', scale:'Lung → Bronchiole → Alveolus (~200–300 µm)', desc:'Thin squamous Type I pneumocytes meet pulmonary capillaries so O₂ enters blood while CO₂ exits to be exhaled.', svg:`<svg class="micro-svg" viewBox="0 0 300 120"><circle cx="150" cy="56" r="36" fill="#172536" stroke="#38bdf8" stroke-width="2.5"/><path d="M90 84 Q150 112 210 84" fill="none" stroke="#ef4444" stroke-width="6"/><text x="150" y="58" fill="#e2e8f0" font-size="10" text-anchor="middle">O₂ / CO₂ exchange</text></svg>` },
+  neuron: { title:'Multipolar Neuron', scale:'Nerve → Fascicle → Myelinated Axon', desc:'Dendrites receive input; action potentials propagate via saltatory conduction between Nodes of Ranvier.', svg:`<svg class="micro-svg" viewBox="0 0 300 120"><circle cx="52" cy="60" r="20" fill="#2c2414" stroke="#facc15" stroke-width="2"/><line x1="72" y1="60" x2="250" y2="60" stroke="#facc15" stroke-width="3"/><rect x="92" y="50" width="38" height="20" rx="8" fill="#1e3a5f" stroke="#38bdf8"/><rect x="145" y="50" width="38" height="20" rx="8" fill="#1e3a5f" stroke="#38bdf8"/><rect x="198" y="50" width="38" height="20" rx="8" fill="#1e3a5f" stroke="#38bdf8"/></svg>` },
+  sarcomere: { title:'Sarcomere — Contractile Unit', scale:'Muscle → Myofibril → Sarcomere (~2.2 µm)', desc:'Myosin pulls actin filaments inward toward the M-line using ATP and Ca²⁺ to shorten the muscle fiber.', svg:`<svg class="micro-svg" viewBox="0 0 300 120"><line x1="35" y1="20" x2="35" y2="100" stroke="#38bdf8" stroke-width="4"/><line x1="265" y1="20" x2="265" y2="100" stroke="#38bdf8" stroke-width="4"/><line x1="88" y1="60" x2="212" y2="60" stroke="#ef4444" stroke-width="6"/></svg>` },
+  skin: { title:'Skin Cross-Section Layers', scale:'Epidermis → Dermis → Hypodermis', desc:'Epidermis provides a barrier; dermis houses vessels, nerves, and glands; hypodermis stores insulating adipose tissue.', svg:`<svg class="micro-svg" viewBox="0 0 300 120"><rect x="20" y="14" width="260" height="20" fill="#d9a07e"/><rect x="20" y="34" width="260" height="44" fill="#b86b58"/><rect x="20" y="78" width="260" height="28" fill="#eab308"/></svg>` },
+  osteon: { title:'Compact Bone Osteon', scale:'Bone → Compact Cortex → Osteon (~200 µm)', desc:'Concentric lamellae surround a central Haversian canal carrying vessels and nerves.', svg:`<svg class="micro-svg" viewBox="0 0 300 120"><circle cx="150" cy="60" r="44" fill="#2d2922" stroke="#e5d5b5" stroke-width="2"/><circle cx="150" cy="60" r="24" fill="none" stroke="#d4c2a1" stroke-width="1.5"/><circle cx="150" cy="60" r="8" fill="#b91c1c"/></svg>` },
+  cell: { title:'Eukaryotic Cell & Mitochondrion', scale:'Tissue → Cell → Organelles → ATP Synthase', desc:'Nucleus stores DNA while mitochondria generate cellular ATP.', svg:`<svg class="micro-svg" viewBox="0 0 300 120"><ellipse cx="150" cy="60" rx="105" ry="44" fill="#102030" stroke="#38bdf8" stroke-width="2"/><circle cx="120" cy="60" r="22" fill="#231c3d" stroke="#a78bfa" stroke-width="2"/><ellipse cx="200" cy="56" rx="20" ry="10" fill="#3f1e14" stroke="#f97316" stroke-width="2"/></svg>` }
+};
+function renderMicro() {
+  const d = MICRO_DATA[$('microSelect').value];
+  $('microDiagram').innerHTML = d.svg;
+  $('microInfo').innerHTML = `<div class="card-title">${d.title}</div><div style="font-size:11px;color:var(--accent);margin-bottom:4px">${d.scale}</div><div style="font-size:12px;color:var(--muted)">${d.desc}</div>`;
+}
+$('microSelect').onchange = renderMicro;
+renderMicro();
+
+// Tabs
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    $('tab-' + btn.dataset.tab).classList.add('active');
+  };
+});
+
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, view.clientWidth / Math.max(1, view.clientHeight), 0.01, 50);
 camera.position.set(0, 0.9, 2.8);
@@ -166,20 +355,32 @@ controls.enableDamping = true;
 controls.target.set(0, 0.85, 0);
 controls.update();
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.3));
-const dir1 = new THREE.DirectionalLight(0xffffff, 1.2); dir1.position.set(2, 3, 3); scene.add(dir1);
-const dir2 = new THREE.DirectionalLight(0x88bbff, 0.7); dir2.position.set(-2, 1, -2); scene.add(dir2);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.4));
+const dir1 = new THREE.DirectionalLight(0xffffff, 1.3); dir1.position.set(2, 3, 3); scene.add(dir1);
+const dir2 = new THREE.DirectionalLight(0xaaccff, 0.75); dir2.position.set(-2, 1, -2); scene.add(dir2);
 
 const clipPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 100);
 const meshes = [];
 const groups = {};
+const basePos = new Map();
+const baseScale = new Map();
+const undoStack = [];
 let selected = null;
-let savedColor = null;
+let savedEmissive = 0x000000;
 let modelCenter = new THREE.Vector3(0, 0.85, 0);
 let modelSize = new THREE.Vector3(1, 1.7, 0.5);
+let explodeAmt = 0, physMode = 'off', physPaused = false, physTime = 0, lastTs = performance.now();
 
 function pretty(name) {
   return (name || 'structure').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+function findSys(obj) {
+  let cur = obj;
+  while (cur) {
+    if (SYS_COLORS[cur.name]) return cur.name;
+    cur = cur.parent;
+  }
+  return 'organs';
 }
 
 const loader = new GLTFLoader();
@@ -194,25 +395,36 @@ loader.load(
     box.getCenter(modelCenter);
     box.getSize(modelSize);
     controls.target.copy(modelCenter);
-    camera.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.05, modelCenter.z + modelSize.y * 1.65);
+    camera.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.04, modelCenter.z + modelSize.y * 1.65);
     controls.update();
 
+    const counts = {};
     root.traverse(obj => {
-      if (['skin','skeleton','muscles','organs','vessels','nerves'].includes(obj.name)) {
-        groups[obj.name] = obj;
-      }
+      if (SYS_COLORS[obj.name]) groups[obj.name] = obj;
       if (obj.isMesh) {
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        obj.material = mats.length === 1 ? mats[0].clone() : mats.map(m => m.clone());
-        const mList = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const m of mList) {
-          m.clippingPlanes = [clipPlane];
-          m.side = THREE.DoubleSide;
-          m.transparent = true;
-        }
-        if (obj.parent && obj.parent.name === 'skin') {
-          for (const m of mList) m.opacity = 0.25;
-        }
+        const sys = findSys(obj);
+        counts[sys] = (counts[sys] || 0) + 1;
+        const col = organColor(obj.name, sys);
+        const mat = new THREE.MeshStandardMaterial({
+          color: col,
+          roughness: sys === 'skeleton' ? 0.65 : sys === 'vessels' ? 0.35 : 0.55,
+          metalness: 0.05,
+          side: THREE.DoubleSide,
+          transparent: sys === 'skin',
+          opacity: sys === 'skin' ? 0.22 : 1.0,
+          clippingPlanes: [clipPlane]
+        });
+        obj.material = mat;
+        obj.userData.sys = sys;
+        obj.userData.baseColor = col;
+        obj.userData.isHeart = /heart|ventricle|atrium|coronary/i.test(obj.name);
+        obj.userData.isLung = /lung|pulmonary|diaphragm|bronch/i.test(obj.name);
+        obj.userData.isDigest = /stomach|intestin|colon|bowel/i.test(obj.name);
+        const mc = new THREE.Vector3();
+        new THREE.Box3().setFromObject(obj).getCenter(mc);
+        obj.userData.center = mc;
+        basePos.set(obj, obj.position.clone());
+        baseScale.set(obj, obj.scale.clone());
         meshes.push(obj);
       }
     });
@@ -223,50 +435,51 @@ loader.load(
       label.className = 'layer-item';
       const cb = document.createElement('input');
       cb.type = 'checkbox';
-      cb.checked = true;
+      cb.checked = name !== 'skin';
       cb.dataset.group = name;
+      groups[name].visible = cb.checked;
       cb.onchange = () => { groups[name].visible = cb.checked; };
-      label.append(cb, ' ' + name);
+      const sw = document.createElement('span');
+      sw.className = 'swatch';
+      sw.style.background = '#' + (SYS_COLORS[name] || 0x8899aa).toString(16).padStart(6, '0');
+      const txt = document.createElement('span');
+      txt.textContent = name;
+      const cnt = document.createElement('span');
+      cnt.className = 'count';
+      cnt.textContent = counts[name] || 0;
+      label.append(cb, sw, txt, cnt);
       $('layers').append(label);
     }
 
-    $('showAll').onclick = () => {
-      layerNames.forEach(n => groups[n].visible = true);
-      document.querySelectorAll('#layers input').forEach(x => x.checked = true);
+    const syncChecks = () => {
+      document.querySelectorAll('#layers input').forEach(x => x.checked = groups[x.dataset.group].visible);
     };
-    $('hideAll').onclick = () => {
-      layerNames.forEach(n => groups[n].visible = false);
-      document.querySelectorAll('#layers input').forEach(x => x.checked = false);
-    };
+    $('showAll').onclick = () => { layerNames.forEach(n => groups[n].visible = true); syncChecks(); };
+    $('hideAll').onclick = () => { layerNames.forEach(n => groups[n].visible = false); syncChecks(); };
+    $('presetSkel').onclick = () => { layerNames.forEach(n => groups[n].visible = (n === 'skeleton')); syncChecks(); };
 
     $('loader').style.display = 'none';
-    $('status').textContent = `${meshes.length} female structures ready`;
+    $('status').textContent = `${meshes.length} colored structures ready`;
   },
-  xhr => {
-    if (xhr.total) $('loaderText').textContent = `Downloading female model… ${Math.round(xhr.loaded / xhr.total * 100)}%`;
-  },
-  err => {
-    $('status').textContent = 'Load failed';
-    $('loaderText').textContent = 'Failed to load anatomy-female.glb: ' + err.message;
-  }
+  xhr => { if (xhr.total) $('loaderText').textContent = `Downloading female model… ${Math.round(xhr.loaded / xhr.total * 100)}%`; },
+  err => { $('status').textContent = 'Load failed'; $('loaderText').textContent = 'Failed to load anatomy-female.glb: ' + err.message; }
 );
 
 function selectMesh(obj) {
-  if (selected && savedColor) {
-    const m = Array.isArray(selected.material) ? selected.material[0] : selected.material;
-    m.emissive?.setHex(savedColor);
-  }
+  if (selected) selected.material.emissive.setHex(savedEmissive);
   selected = obj;
   if (!obj) return;
-  const m = Array.isArray(obj.material) ? obj.material[0] : obj.material;
-  savedColor = m.emissive ? m.emissive.getHex() : 0x000000;
-  m.emissive?.setHex(0x885500);
-  const label = pretty(obj.name || obj.parent?.name);
-  const sys = pretty(obj.parent?.name || 'Anatomy');
+  savedEmissive = obj.material.emissive.getHex();
+  obj.material.emissive.setHex(0x885500);
+  const label = pretty(obj.name);
+  const sys = obj.userData.sys || 'organs';
+  const side = /_l\b/i.test(obj.name) ? 'Left' : /_r\b/i.test(obj.name) ? 'Right' : 'Midline / Bilateral';
   $('selName').textContent = label;
-  $('selMeta').textContent = `System: ${sys}`;
-  $('tag').innerHTML = `${label}<small>${sys}</small>`;
-  $('opacity').value = m.opacity ?? 1;
+  $('infoSummary').textContent = SYS_INFO[sys] || '';
+  $('infoMeta').innerHTML = `<div class="meta-k">System</div><div style="text-transform:capitalize">${sys}</div><div class="meta-k">Side</div><div>${side}</div>`;
+  $('tag').innerHTML = `${label}<small>${pretty(sys)} system · ${side}</small>`;
+  $('opacity').value = obj.material.opacity;
+  $('opVal').textContent = Math.round(obj.material.opacity * 100) + '%';
 }
 
 const raycaster = new THREE.Raycaster();
@@ -279,17 +492,19 @@ renderer.domElement.addEventListener('pointerup', e => {
   ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(ptr, camera);
-  const visible = meshes.filter(m => {
+  const vis = meshes.filter(m => {
     let cur = m;
     while (cur) { if (!cur.visible) return false; cur = cur.parent; }
     return true;
   });
-  const hits = raycaster.intersectObjects(visible, false);
+  const hits = raycaster.intersectObjects(vis, false);
   if (hits.length) selectMesh(hits[0].object);
 });
 
 function updateClip() {
   const p = +$('plane').value;
+  $('cutVal').textContent = (+$('cut').value).toFixed(2);
+  $('angleVal').textContent = $('angle').value + '°';
   if (!p) { clipPlane.constant = 100; return; }
   const sign = $('flip').checked ? -1 : 1;
   const t = +$('cut').value;
@@ -299,25 +514,54 @@ function updateClip() {
   } else if (p === 2) {
     clipPlane.normal.set(0, 0, sign);
     clipPlane.constant = (modelCenter.z + t * modelSize.z * 0.8) * (-sign);
-  } else {
+  } else if (p === 3) {
     clipPlane.normal.set(0, sign, 0);
     clipPlane.constant = (modelCenter.y + t * modelSize.y * 0.55) * (-sign);
+  } else {
+    const a = +$('angle').value * Math.PI / 180;
+    clipPlane.normal.set(Math.cos(a) * sign, Math.sin(a) * sign, 0).normalize();
+    clipPlane.constant = (modelCenter.x * clipPlane.normal.x + modelCenter.y * clipPlane.normal.y + t * 0.6) * (-1);
   }
 }
-['plane','cut','flip'].forEach(id => $(id).addEventListener('input', updateClip));
+['plane','cut','angle','flip'].forEach(id => $(id).addEventListener('input', updateClip));
 
-$('opacity').oninput = () => {
-  if (!selected) return;
-  const ms = Array.isArray(selected.material) ? selected.material : [selected.material];
-  ms.forEach(m => m.opacity = +$('opacity').value);
+$('explode').oninput = () => {
+  explodeAmt = +$('explode').value;
+  $('explodeVal').textContent = Math.round(explodeAmt * 100) + '%';
+  for (const m of meshes) {
+    const bp = basePos.get(m);
+    const dir = m.userData.center.clone().sub(modelCenter);
+    m.position.copy(bp).addScaledVector(dir, explodeAmt * 0.55);
+  }
 };
-$('hideSel').onclick = () => { if (selected) selected.visible = false; };
-$('isolateSel').onclick = () => { if (selected) meshes.forEach(m => m.visible = (m === selected)); };
+$('opacity').oninput = () => {
+  const v = +$('opacity').value;
+  $('opVal').textContent = Math.round(v * 100) + '%';
+  if (selected) { selected.material.transparent = v < 1; selected.material.opacity = v; }
+};
+$('hideSel').onclick = () => { if (selected) { undoStack.push(['hide', selected]); selected.visible = false; } };
+$('isolateSel').onclick = () => {
+  if (!selected) return;
+  undoStack.push(['isolate', meshes.map(m => [m, m.visible])]);
+  meshes.forEach(m => m.visible = (m === selected));
+};
+$('undo').onclick = () => {
+  const last = undoStack.pop();
+  if (!last) return;
+  if (last[0] === 'hide') last[1].visible = true;
+  else last[1].forEach(([m, v]) => m.visible = v);
+};
 $('restoreAll').onclick = () => { meshes.forEach(m => m.visible = true); };
+$('focusBtn').onclick = () => {
+  if (!selected) return;
+  controls.target.copy(selected.userData.center);
+  camera.position.copy(selected.userData.center).add(new THREE.Vector3(0, 0.08, 0.65));
+  controls.update();
+};
 $('speakBtn').onclick = () => {
   if (!selected || !('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
-  speechSynthesis.speak(new SpeechSynthesisUtterance(`${pretty(selected.name)}. Part of ${pretty(selected.parent?.name)} system.`));
+  speechSynthesis.speak(new SpeechSynthesisUtterance(`${pretty(selected.name)}. Part of ${selected.userData.sys} system. ${SYS_INFO[selected.userData.sys] || ''}`));
 };
 $('search').oninput = () => {
   const q = $('search').value.toLowerCase().trim();
@@ -326,10 +570,73 @@ $('search').oninput = () => {
   meshes.filter(m => (m.name || '').toLowerCase().includes(q)).slice(0, 60).forEach(m => {
     const b = document.createElement('button');
     b.textContent = pretty(m.name);
-    b.onclick = () => { m.visible = true; selectMesh(m); };
+    b.onclick = () => { groups[m.userData.sys].visible = true; m.visible = true; selectMesh(m); };
     $('results').append(b);
   });
 };
+
+// Physiology
+const PHYS_DESC = {
+  off: ['Off', 'Select a physiological mode to animate live organ motion or signal waves.'],
+  heart: ['Heartbeat & Cardiac Cycle', 'Pulses heart structures cyclically.'],
+  breath: ['Breathing & Lung Expansion', 'Expands lungs and airways rhythmically.'],
+  nerve: ['Nerve Signal Propagation', 'Sends luminous depolarization waves through the nervous system.'],
+  digest: ['Digestive Peristalsis', 'Animates contractile waves through stomach and intestines.']
+};
+document.querySelectorAll('.phys-btn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.phys-btn').forEach(x => x.classList.remove('active-pill'));
+    b.classList.add('active-pill');
+    physMode = b.dataset.phys;
+    $('physTitle').textContent = PHYS_DESC[physMode][0];
+    $('physDesc').textContent = PHYS_DESC[physMode][1];
+    meshes.forEach(m => { m.scale.copy(baseScale.get(m)); if (m !== selected) m.material.emissive.setHex(0); });
+  };
+});
+$('physSpeed').oninput = () => { $('speedVal').textContent = (+$('physSpeed').value).toFixed(1) + '×'; };
+$('physPause').onclick = () => { physPaused = !physPaused; $('physPause').textContent = physPaused ? 'Resume' : 'Pause'; };
+
+// Quiz
+let quizTarget = null, quizRight = 0, quizTotal = 0;
+$('quizNew').onclick = () => {
+  if (!meshes.length) return;
+  const pick = meshes[Math.floor(Math.random() * meshes.length)];
+  quizTarget = pick;
+  groups[pick.userData.sys].visible = true;
+  pick.visible = true;
+  selectMesh(pick);
+  controls.target.copy(pick.userData.center);
+  controls.update();
+
+  const opts = [pick];
+  while (opts.length < 4 && opts.length < meshes.length) {
+    const cand = meshes[Math.floor(Math.random() * meshes.length)];
+    if (!opts.includes(cand)) opts.push(cand);
+  }
+  opts.sort(() => Math.random() - 0.5);
+  $('quizPrompt').textContent = 'Which structure is highlighted on the female model?';
+  $('quizFeedback').textContent = '';
+  $('quizOptions').replaceChildren();
+  for (const m of opts) {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.textContent = pretty(m.name);
+    btn.onclick = () => {
+      quizTotal++;
+      if (m === quizTarget) { quizRight++; btn.classList.add('correct'); $('quizFeedback').textContent = 'Correct!'; }
+      else { btn.classList.add('wrong'); $('quizFeedback').textContent = 'Incorrect — answer: ' + pretty(quizTarget.name); }
+      $('quizScore').textContent = `${quizRight} / ${quizTotal}`;
+      document.querySelectorAll('.quiz-opt').forEach(x => x.disabled = true);
+    };
+    $('quizOptions').append(btn);
+  }
+};
+
+// Camera
+$('front').onclick = () => { camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z + modelSize.y * 1.65); controls.target.copy(modelCenter); controls.update(); };
+$('back').onclick = () => { camera.position.set(modelCenter.x, modelCenter.y, modelCenter.z - modelSize.y * 1.65); controls.target.copy(modelCenter); controls.update(); };
+$('side').onclick = () => { camera.position.set(modelCenter.x + modelSize.y * 1.65, modelCenter.y, modelCenter.z); controls.target.copy(modelCenter); controls.update(); };
+$('reset').onclick = () => { camera.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.04, modelCenter.z + modelSize.y * 1.65); controls.target.copy(modelCenter); controls.update(); };
 
 window.addEventListener('resize', () => {
   camera.aspect = view.clientWidth / Math.max(1, view.clientHeight);
@@ -337,11 +644,31 @@ window.addEventListener('resize', () => {
   renderer.setSize(view.clientWidth, view.clientHeight);
 });
 
-(function animate() {
+(function animate(ts) {
   requestAnimationFrame(animate);
+  const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0);
+  lastTs = ts;
+  if (physMode !== 'off' && !physPaused) {
+    physTime += dt * +$('physSpeed').value;
+    for (const m of meshes) {
+      if (physMode === 'heart' && m.userData.isHeart) {
+        const s = 1 + 0.04 * Math.pow(Math.max(0, Math.sin(physTime * 6.5)), 4);
+        m.scale.copy(baseScale.get(m)).multiplyScalar(s);
+      } else if (physMode === 'breath' && m.userData.isLung) {
+        const s = 1 + 0.045 * Math.sin(physTime * 1.8);
+        m.scale.copy(baseScale.get(m)).multiplyScalar(s);
+      } else if (physMode === 'nerve' && m.userData.sys === 'nerves' && m !== selected) {
+        const glow = 0.25 + 0.45 * Math.sin(physTime * 7.0 - m.userData.center.y * 8.0);
+        m.material.emissive.setRGB(glow, glow * 0.85, 0.1);
+      } else if (physMode === 'digest' && m.userData.isDigest) {
+        const s = 1 + 0.025 * Math.sin(physTime * 4.0 + m.userData.center.y * 10.0);
+        m.scale.copy(baseScale.get(m)).multiplyScalar(s);
+      }
+    }
+  }
   controls.update();
   renderer.render(scene, camera);
-})();
+})(performance.now());
 </script>
 </body>
 </html>
