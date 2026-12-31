@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f1722">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<title>Anatomy Atlas 3D — Virtual Dissection</title>
+<style>
+  :root {
+    --bg: #0b1118;
+    --panel: #111a24;
+    --panel2: #172330;
+    --border: #25364a;
+    --text: #e6edf5;
+    --muted: #8ea3b8;
+    --accent: #38bdf8;
+    --accent2: #f59e0b;
+    --danger: #ef4444;
+    --ok: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; }
+  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: #1d3247; color: var(--accent); border: 1px solid #2b4a69; white-space: nowrap; }
+  #status { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .workspace { display: grid; grid-template-columns: 340px 1fr; flex: 1; min-height: 0; }
+  aside {
+    background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .tabs { display: grid; grid-template-columns: repeat(6, 1fr); border-bottom: 1px solid var(--border); background: #0e1620; flex-shrink: 0; }
+  .tab {
+    background: none; border: none; color: var(--muted); padding: 9px 4px; font-size: 11px; font-weight: 600;
+    cursor: pointer; border-bottom: 2px solid transparent; transition: .15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--panel); }
+  .pane { display: none; padding: 12px; overflow-y: auto; flex: 1; }
+  .pane.active { display: block; }
+  h3 { margin: 12px 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  h3:first-child { margin-top: 0; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  button, select, input[type=search] {
+    font: inherit; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 10px; font-size: 13px;
+  }
+  button { cursor: pointer; transition: .12s; }
+  button:hover { border-color: var(--accent); background: #1c2c3d; }
+  button.primary { background: #0ea5e9; border-color: #0ea5e9; color: #04121d; font-weight: 700; }
+  button.primary:hover { background: #38bdf8; }
+  button.danger { border-color: #5c262b; color: #fca5a5; }
+  button.danger:hover { background: #3b191d; border-color: var(--danger); }
+  button.active-pill { background: #1d3b54; border-color: var(--accent); color: var(--accent); }
+  .grow { flex: 1; }
+  label.ctrl { display: block; margin: 8px 0; font-size: 12px; color: var(--muted); }
+  label.ctrl span.val { float: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); margin-top: 4px; }
+  input[type=search] { width: 100%; }
+  .layer-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin: 3px 0;
+    border-radius: 7px; background: var(--panel2); border: 1px solid transparent; cursor: pointer; font-size: 13px;
+  }
+  .layer-item:hover { border-color: var(--border); }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .count { margin-left: auto; font-size: 11px; color: var(--muted); }
+  #results { max-height: 210px; overflow-y: auto; margin-top: 6px; border: 1px solid var(--border); border-radius: 7px; background: #0d151e; }
+  #results:empty { display: none; }
+  #results button { display: block; width: 100%; text-align: left; border: none; border-bottom: 1px solid #1b2837; border-radius: 0; background: none; padding: 7px 10px; font-size: 12px; }
+  #results button:hover { background: var(--panel2); }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 10px; margin: 8px 0; }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--accent2); margin-bottom: 4px; }
+  .meta-grid { display: grid; grid-template-columns: 92px 1fr; gap: 4px 8px; font-size: 12px; margin-top: 6px; }
+  .meta-k { color: var(--muted); }
+  .note { font-size: 11px; color: var(--muted); background: #0d1620; border: 1px solid var(--border); border-radius: 7px; padding: 8px; margin: 8px 0; }
+  #view { position: relative; background: radial-gradient(circle at 50% 35%, #162435 0%, #090e15 100%); overflow: hidden; min-height: 0; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  #tag {
+    position: absolute; top: 12px; left: 12px; max-width: calc(100% - 24px);
+    background: rgba(11, 17, 24, 0.86); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
+    font-size: 13px; font-weight: 600; pointer-events: none;
+  }
+  #tag small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .cam-bar {
+    position: absolute; bottom: 12px; right: 12px; display: flex; gap: 5px; flex-wrap: wrap;
+    background: rgba(11, 17, 24, 0.78); backdrop-filter: blur(8px); border: 1px solid var(--border);
+    padding: 5px; border-radius: 9px;
+  }
+  .cam-bar button { padding: 5px 8px; font-size: 11px; background: #162230; }
+  #loader {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(11, 17, 24, 0.94); z-index: 20; gap: 12px; padding: 20px; text-align: center;
+  }
+  .bar-wrap { width: min(320px, 85%); height: 8px; background: #1a2836; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+  #bar { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); transition: width .15s; }
+  .micro-svg { width: 100%; background: #0c141d; border: 1px solid var(--border); border-radius: 8px; display: block; margin: 8px 0; }
+  .quiz-opt { display: block; width: 100%; text-align: left; margin: 5px 0; }
+  .quiz-opt.correct { background: #143823; border-color: var(--ok); color: #bbf7d0; }
+  .quiz-opt.wrong { background: #3f181c; border-color: var(--danger); color: #fecaca; }
+  @media (max-width: 780px) {
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 52vh 1fr; }
+    #view { order: 1; }
+    aside { order: 2; border-right: none; border-top: 1px solid var(--border); }
+    .cam-bar { bottom: 8px; right: 8px; left: 8px; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>Anatomy Atlas 3D</h1>
+      <span class="badge">Z-Anatomy · 3,883 meshes</span>
+    </div>
+    <span id="status">Initializing…</span>
+  </header>
+
+  <div class="workspace">
+    <aside>
+      <div class="tabs">
+        <button class="tab active" data-tab="layers">Layers</button>
+        <button class="tab" data-tab="dissect">Dissect</button>
+        <button class="tab" data-tab="info">Search</button>
+        <button class="tab" data-tab="physio">Physio</button>
+        <button class="tab" data-tab="micro">Micro</button>
+        <button class="tab" data-tab="quiz">Quiz</button>
+      </div>
+
+      <!-- LAYERS -->
+      <div class="pane active" id="tab-layers">
+        <h3>Dissection Layers</h3>
+        <div class="row">
+          <button id="all" class="grow">Show All</button>
+          <button id="none" class="grow">Hide All</button>
+          <button id="defaultView" class="grow">Skeleton</button>
+        </div>
+        <div id="layers"></div>
+
+        <h3>Assembly View</h3>
+        <label class="ctrl">Exploded view <span class="val" id="explodeVal">0%</span>
+          <input id="explode" type="range" min="0" max="1.5" step="0.02" value="0">
+        </label>
+        <label class="ctrl">Selected opacity <span class="val" id="opVal">100%</span>
+          <input id="opacity" type="range" min="0.1" max="1" step="0.05" value="1">
+        </label>
+
+        <div class="note">
+          <b>Dataset note:</b> Contains real Z-Anatomy / BodyParts3D male geometry (3,883 objects, 4.73M triangles) split into 5 parts for GitHub Pages.
+        </div>
+      </div>
+
+      <!-- DISSECT -->
+      <div class="pane" id="tab-dissect">
+        <h3>Section Cut Plane</h3>
+        <select id="plane" style="width:100%">
+          <option value="0">None (Full model)</option>
+          <option value="1">Sagittal (Left / Right)</option>
+          <option value="2">Coronal (Front / Back)</option>
+          <option value="3">Transverse (Upper / Lower)</option>
+          <option value="4">Oblique (Custom angle)</option>
+        </select>
+        <label class="ctrl">Cut position <span class="val" id="cutVal">0.00</span>
+          <input id="cut" type="range" min="-1" max="1" step="0.005" value="0">
+        </label>
+        <label class="ctrl">Oblique angle <span class="val" id="angleVal">45°</span>
+          <input id="angle" type="range" min="0" max="360" step="1" value="45">
+        </label>
+        <label class="layer-item">
+          <input id="flip" type="checkbox"> Reverse cut direction
+        </label>
+        <label class="layer-item">
+          <input id="solidCaps" type="checkbox" checked> Solid tissue cross-section tint
+        </label>
+
+        <h3>Virtual Dissection Actions</h3>
+        <div class="row">
+          <button id="hide" class="danger grow">Remove Selected</button>
+          <button id="isolate" class="grow">Isolate</button>
+        </div>
+        <div class="row">
+          <button id="undo" class="grow">Undo Last</button>
+          <button id="restore" class="grow">Restore All</button>
+        </div>
+        <div class="note">
+          Enabling <b>Solid tissue cross-section tint</b> shades the exposed inner cut faces with distinct tissue colors so cuts look solid instead of hollow.
+        </div>
+      </div>
+
+      <!-- SEARCH & INFO -->
+      <div class="pane" id="tab-info">
+        <h3>Find Structure</h3>
+        <input id="search" type="search" placeholder="e.g. femur, kidney, aorta, biceps, brain">
+        <div id="results"></div>
+
+        <div class="card" id="infoCard">
+          <div class="card-title" id="infoName">No structure selected</div>
+          <div id="infoSummary" style="font-size:12px;color:var(--muted)">Tap any structure on the 3D model or search above to inspect its anatomical details.</div>
+          <div class="meta-grid" id="infoMeta"></div>
+          <div class="row" style="margin-top:10px">
+            <button id="speakBtn" class="grow">Read Aloud</button>
+            <button id="focusBtn" class="grow">Focus &amp; Zoom</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PHYSIOLOGY -->
+      <div class="pane" id="tab-physio">
+        <h3>Physiological Animations</h3>
+        <div class="row">
+          <button class="phys-btn grow active-pill" data-phys="off">Off</button>
+          <button class="phys-btn grow" data-phys="heart">Heartbeat</button>
+          <button class="phys-btn grow" data-phys="breath">Breathing</button>
+        </div>
+        <div class="row">
+          <button class="phys-btn grow" data-phys="nerve">Nerve Pulse</button>
+          <button class="phys-btn grow" data-phys="digest">Peristalsis</button>
+        </div>
+        <label class="ctrl">Playback speed <span class="val" id="speedVal">1.0×</span>
+          <input id="physSpeed" type="range" min="0.2" max="3" step="0.1" value="1">
+        </label>
+        <div class="row">
+          <button id="physPause" class="grow">Pause</button>
+        </div>
+        <div class="card">
+          <div class="card-title" id="physTitle">Select an animation</div>
+          <div id="physDesc" style="font-size:12px;color:var(--muted)">
+            Turn on Cardiovascular, Respiratory, Nervous, or Visceral layers to watch real-time motion and impulse waves on the 3D geometry.
+          </div>
+        </div>
+      </div>
+
+      <!-- MICROSCOPIC -->
+      <div class="pane" id="tab-micro">
+        <h3>Scale Explorer (Macro → Micro)</h3>
+        <select id="microSelect" style="width:100%">
+          <option value="nephron">Kidney → Nephron (Filtration unit)</option>
+          <option value="alveolus">Lung → Alveolus (Gas exchange)</option>
+          <option value="neuron">Nervous → Neuron (Action potential)</option>
+          <option value="sarcomere">Muscle → Sarcomere (Contraction)</option>
+          <option value="skin">Integumentary → Skin Layers</option>
+          <option value="osteon">Bone → Osteon (Compact bone)</option>
+          <option value="cell">Cell → Mitochondrion &amp; Organelles</option>
+        </select>
+        <div id="microDiagram"></div>
+        <div class="card" id="microInfo"></div>
+      </div>
+
+      <!-- QUIZ -->
+      <div class="pane" id="tab-quiz">
+        <h3>Identification Quiz</h3>
+        <div class="row" style="align-items:center;justify-content:space-between">
+          <span style="font-size:12px;color:var(--muted)">Score: <b id="quizScore" style="color:var(--text)">0 / 0</b></span>
+          <button id="quizNew" class="primary">Next Question</button>
+        </div>
+        <div class="card">
+          <div style="font-size:13px;font-weight:600;margin-bottom:6px" id="quizPrompt">Press "Next Question" to highlight a random structure on the 3D model and test your identification.</div>
+          <div id="quizOptions"></div>
+          <div id="quizFeedback" style="font-size:12px;margin-top:6px"></div>
+        </div>
+      </div>
+    </aside>
+
+    <section id="view">
+      <canvas id="canvas"></canvas>
+      <div id="tag">Loading geometry…<small>Drag to rotate · Wheel to zoom · Shift-drag to pan</small></div>
+      <div class="cam-bar">
+        <button id="front">Front</button>
+        <button id="back">Back</button>
+        <button id="side">Side</button>
+        <button id="zoomIn">＋</button>
+        <button id="zoomOut">−</button>
+        <button id="reset">Reset</button>
+      </div>
+      <div id="loader">
+        <div style="font-size:18px;font-weight:700">Loading Anatomy Atlas 3D</div>
+        <div id="loaderText" style="font-size:13px;color:var(--muted)">Fetching 3,883 anatomical meshes (5 chunks)…</div>
+        <div class="bar-wrap"><div id="bar"></div></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $('canvas');
+const gl = canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
+
+let M = [], enabled = new Set(), hidden = new Set(), undoStack = [], alpha = new Map();
+let selected = -1, yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0, focus = [0, 0, 0.85], dirty = true;
+let explodeAmt = 0, physMode = 'off', physPaused = false, physTime = 0, lastTs = 0;
+
+const PALETTE = {
+  '1': [0.89, 0.83, 0.69], // Skeletal
+  '2': [0.74, 0.38, 0.26], // Insertions
+  '3': [0.60, 0.77, 0.84], // Joints
+  '4': [0.73, 0.23, 0.22], // Muscular
+  '5': [0.76, 0.14, 0.20], // Cardiovascular
+  '6': [0.36, 0.68, 0.38], // Lymphoid
+  '7': [0.92, 0.77, 0.34], // Nervous
+  '8': [0.68, 0.44, 0.40], // Visceral
+  '9': [0.82, 0.63, 0.50], // Regions
+  'O': [0.55, 0.62, 0.70]  // Other
+};
+const CAP_PALETTE = {
+  '1': [0.95, 0.90, 0.78], // Bone marrow/compact cut
+  '2': [0.55, 0.22, 0.16],
+  '3': [0.75, 0.88, 0.93], // Cartilage cut
+  '4': [0.52, 0.10, 0.10], // Muscle cross-section
+  '5': [0.48, 0.05, 0.10], // Vessel wall cut
+  '6': [0.22, 0.48, 0.25],
+  '7': [0.80, 0.64, 0.22], // Nerve fascicle cut
+  '8': [0.48, 0.26, 0.23], // Organ parenchyma cut
+  '9': [0.68, 0.48, 0.36],
+  'O': [0.40, 0.45, 0.52]
+};
+
+const SYSTEM_INFO = {
+  '1': { role: 'Provides structural support, protects vital organs, anchors muscles, and stores minerals and bone marrow.', blood: 'Periosteal and nutrient arteries', nerve: 'Periosteal sensory nerves' },
+  '2': { role: 'Osteotendinous attachment site transmitting muscular force to bone.', blood: 'Adjacent muscular branches', nerve: 'Segmental motor/sensory supply' },
+  '3': { role: 'Connects skeletal elements to enable controlled motion and absorb mechanical load.', blood: 'Periarticular arterial anastomoses', nerve: 'Articular nerve branches (Hilton\'s law)' },
+  '4': { role: 'Generates contractile force for posture, locomotion, and joint stabilization.', blood: 'Segmental muscular arterial branches', nerve: 'Motor efferents & muscle spindle afferents' },
+  '5': { role: 'Circulates oxygenated blood, nutrients, hormones, and metabolic wastes throughout the body.', blood: 'Systemic / pulmonary vascular tree', nerve: 'Autonomic vasomotor innervation' },
+  '6': { role: 'Drains interstitial fluid, transports dietary lipids, and coordinates immune surveillance.', blood: 'Local lymph node hilar vessels', nerve: 'Autonomic perivascular fibers' },
+  '7': { role: 'Integrates sensory input, coordinates motor output, and regulates homeostasis and cognition.', blood: 'Cerebral / segmental vasa nervorum', nerve: 'Intrinsic neural pathway' },
+  '8': { role: 'Performs respiration, digestion, absorption, endocrine regulation, filtration, or reproduction.', blood: 'Major visceral arterial trunks', nerve: 'Autonomic (sympathetic / parasympathetic)' },
+  '9': { role: 'External surface landmark or anatomical region used for clinical localization.', blood: 'Cutaneous perforators', nerve: 'Segmental dermatomes' },
+  'O': { role: 'Reference plane, directional term, or auxiliary anatomical landmark.', blood: '—', nerve: '—' }
+};
+
+const CURATED = [
+  ['biceps brachii', 'Upper arm', 'Flexes the elbow, supinates the forearm, and assists shoulder flexion. Origin: coracoid process & supraglenoid tubercle. Insertion: radial tuberosity & bicipital aponeurosis.', 'Brachial artery', 'Musculocutaneous nerve (C5–C6)'],
+  ['femur', 'Thigh', 'Longest and strongest bone in the body; transmits weight from the hip to the knee.', 'Profunda femoris & circumflex femoral arteries', 'Femoral, obturator & sciatic branches'],
+  ['kidney', 'Retroperitoneum', 'Filters blood plasma to regulate fluid, electrolyte, and acid-base balance and excrete waste as urine.', 'Renal artery (from abdominal aorta)', 'Renal plexus (autonomic)'],
+  ['heart', 'Middle mediastinum', 'Four-chambered muscular pump driving pulmonary and systemic circulation.', 'Left & right coronary arteries', 'Cardiac plexus (vagus & sympathetic)'],
+  ['aorta', 'Thorax & abdomen', 'Largest artery in the body; distributes oxygenated blood from the left ventricle to all systemic branches.', 'Vasa vasorum', 'Autonomic aortic plexus'],
+  ['lung', 'Thoracic cavity', 'Spongy paired respiratory organs housing alveoli for O₂/CO₂ gas exchange.', 'Pulmonary & bronchial arteries', 'Pulmonary plexus (vagus & T2–T5)'],
+  ['liver', 'Right upper quadrant', 'Largest internal organ; metabolizes nutrients, synthesizes bile and plasma proteins, and detoxifies blood.', 'Hepatic artery proper & portal vein', 'Hepatic plexus'],
+  ['brain', 'Cranial cavity', 'Central command organ controlling cognition, movement, sensation, memory, and vital autonomic functions.', 'Internal carotid & vertebral arteries', 'Central nervous system'],
+  ['stomach', 'Upper abdomen', 'J-shaped muscular organ performing mechanical churning, acid secretion, and initial protein digestion.', 'Celiac trunk branches', 'Vagus nerve & celiac plexus'],
+  ['sternum', 'Anterior thorax', 'Flat midline breastbone forming the anterior chest wall and anchoring the clavicles and costal cartilages.', 'Internal thoracic artery', 'Intercostal nerves']
+];
+
+const MICRO_DATA = {
+  nephron: {
+    title: 'Nephron — Renal Filtration Unit',
+    scale: 'Organ (Kidney) → Cortex/Medulla → Nephron (~30–40 mm) → Glomerulus (~200 µm)',
+    desc: 'Each human kidney contains ~1 million nephrons. Blood is filtered across the glomerular barrier into Bowman\'s capsule; water and solutes are selectively reabsorbed and secreted along the PCT, Loop of Henle, DCT, and collecting duct.',
+    svg: `<svg class="micro-svg" viewBox="0 0 300 130">
+      <circle cx="52" cy="48" r="24" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+      <path d="M36 48 Q52 24 68 48 Q52 72 36 48" fill="none" stroke="#ef4444" stroke-width="3"/>
+      <path d="M76 48 L120 48 L120 102 L155 102 L155 48 L210 48 L245 48 L245 112" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="88" fill="#cbd5e1" font-size="9" text-anchor="middle">Glomerulus</text>
+      <text x="98" y="38" fill="#f59e0b" font-size="9" text-anchor="middle">PCT</text>
+      <text x="138" y="118" fill="#f59e0b" font-size="9" text-anchor="middle">Loop of Henle</text>
+      <text x="184" y="38" fill="#f59e0b" font-size="9" text-anchor="middle">DCT</text>
+      <text x="262" y="102" fill="#94a3b8" font-size="9" text-anchor="middle">Collecting</text>
+      <text x="262" y="112" fill="#94a3b8" font-size="9" text-anchor="middle">duct</text>
+    </svg>`
+  },
+  alveolus: {
+    title: 'Alveolus — Gas Exchange Unit',
+    scale: 'Lung → Bronchiole → Alveolar Sac → Alveolus (~200–300 µm) → Capillary (~8 µm)',
+    desc: 'Thin squamous Type I pneumocytes form the respiratory membrane with pulmonary capillaries. O₂ diffuses into hemoglobin while CO₂ diffuses out to be exhaled.',
+    svg: `<svg class="micro-svg" viewBox="0 0 300 130">
+      <circle cx="150" cy="60" r="40" fill="#172536" stroke="#38bdf8" stroke-width="2.5"/>
+      <path d="M150 20 L150 0" stroke="#38bdf8" stroke-width="10"/>
+      <path d="M90 88 Q150 120 210 88" fill="none" stroke="#ef4444" stroke-width="7"/>
+      <text x="150" y="55" fill="#e2e8f0" font-size="11" text-anchor="middle">Air space (O₂ / CO₂)</text>
+      <text x="150" y="70" fill="#38bdf8" font-size="9" text-anchor="middle">Surfactant layer</text>
+      <text x="150" y="118" fill="#fca5a5" font-size="9" text-anchor="middle">Pulmonary capillary</text>
+    </svg>`
+  },
+  neuron: {
+    title: 'Multipolar Neuron',
+    scale: 'Brain/Nerve → Fascicle → Axon → Myelin Sheath → Ion Channel',
+    desc: 'Dendrites receive synaptic input; the cell body integrates signals; an action potential propagates down the myelinated axon by saltatory conduction between Nodes of Ranvier to the axon terminals.',
+    svg: `<svg class="micro-svg" viewBox="0 0 300 130">
+      <circle cx="52" cy="65" r="22" fill="#2c2414" stroke="#facc15" stroke-width="2"/>
+      <circle cx="52" cy="65" r="7" fill="#facc15"/>
+      <line x1="74" y1="65" x2="250" y2="65" stroke="#facc15" stroke-width="3"/>
+      <rect x="92" y="54" width="38" height="22" rx="8" fill="#1e3a5f" stroke="#38bdf8"/>
+      <rect x="142" y="54" width="38" height="22" rx="8" fill="#1e3a5f" stroke="#38bdf8"/>
+      <rect x="192" y="54" width="38" height="22" rx="8" fill="#1e3a5f" stroke="#38bdf8"/>
+      <path d="M250 65 L278 44 M250 65 L282 65 M250 65 L278 86" stroke="#facc15" stroke-width="2"/>
+      <text x="52" y="102" fill="#fde047" font-size="9" text-anchor="middle">Soma</text>
+      <text x="161" y="46" fill="#7dd3fc" font-size="9" text-anchor="middle">Myelin sheath</text>
+      <text x="136" y="92" fill="#cbd5e1" font-size="8" text-anchor="middle">Node of Ranvier</text>
+      <text x="272" y="106" fill="#fde047" font-size="9" text-anchor="middle">Terminals</text>
+    </svg>`
+  },
+  sarcomere: {
+    title: 'Sarcomere — Contractile Unit',
+    scale: 'Muscle → Fascicle → Fiber → Myofibril → Sarcomere (~2.2 µm)',
+    desc: 'Thick myosin filaments pull thin actin filaments inward toward the M-line using ATP and Ca²⁺, shortening the distance between Z-discs to generate muscle contraction.',
+    svg: `<svg class="micro-svg" viewBox="0 0 300 130">
+      <line x1="35" y1="22" x2="35" y2="108" stroke="#38bdf8" stroke-width="4"/>
+      <line x1="265" y1="22" x2="265" y2="108" stroke="#38bdf8" stroke-width="4"/>
+      <line x1="150" y1="28" x2="150" y2="102" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/>
+      <line x1="35" y1="40" x2="125" y2="40" stroke="#f59e0b" stroke-width="3"/>
+      <line x1="265" y1="40" x2="175" y2="40" stroke="#f59e0b" stroke-width="3"/>
+      <line x1="35" y1="88" x2="125" y2="88" stroke="#f59e0b" stroke-width="3"/>
+      <line x1="265" y1="88" x2="175" y2="88" stroke="#f59e0b" stroke-width="3"/>
+      <line x1="88" y1="64" x2="212" y2="64" stroke="#ef4444" stroke-width="6"/>
+      <text x="35" y="122" fill="#7dd3fc" font-size="9" text-anchor="middle">Z-disc</text>
+      <text x="150" y="122" fill="#cbd5e1" font-size="9" text-anchor="middle">M-line</text>
+      <text x="265" y="122" fill="#7dd3fc" font-size="9" text-anchor="middle">Z-disc</text>
+      <text x="150" y="55" fill="#fca5a5" font-size="9" text-anchor="middle">Myosin (thick)</text>
+      <text x="80" y="33" fill="#fcd34d" font-size="9" text-anchor="middle">Actin (thin)</text>
+    </svg>`
+  },
+  skin: {
+    title: 'Skin Cross-Section Layers',
+    scale: 'Integument → Epidermis → Dermis → Hypodermis (Subcutaneous)',
+    desc: 'The epidermis provides a keratinized waterproof barrier; the dermis contains collagen, blood vessels, nerves, and hair follicles; the hypodermis stores adipose tissue for insulation and cushioning.',
+    svg: `<svg class="micro-svg" viewBox="0 0 300 130">
+      <rect x="20" y="16" width="260" height="22" fill="#d9a07e"/>
+      <rect x="20" y="38" width="260" height="48" fill="#b86b58"/>
+      <rect x="20" y="86" width="260" height="32" fill="#eab308"/>
+      <text x="150" y="31" fill="#111" font-size="10" font-weight="700" text-anchor="middle">Epidermis</text>
+      <text x="150" y="66" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">Dermis (vessels, nerves, glands)</text>
+      <text x="150" y="106" fill="#111" font-size="10" font-weight="700" text-anchor="middle">Hypodermis (adipose tissue)</text>
+    </svg>`
+  },
+  osteon: {
+    title: 'Compact Bone Osteon',
+    scale: 'Long Bone → Compact Cortex → Osteon (~200 µm) → Haversian Canal',
+    desc: 'Concentric lamellae of mineralized collagen surround a central Haversian canal carrying blood vessels and nerves. Osteocytes reside in lacunae linked by canaliculi.',
+    svg: `<svg class="micro-svg" viewBox="0 0 300 130">
+      <circle cx="150" cy="65" r="50" fill="#2d2922" stroke="#e5d5b5" stroke-width="2"/>
+      <circle cx="150" cy="65" r="36" fill="none" stroke="#d4c2a1" stroke-width="1.5"/>
+      <circle cx="150" cy="65" r="22" fill="none" stroke="#d4c2a1" stroke-width="1.5"/>
+      <circle cx="150" cy="65" r="9" fill="#b91c1c" stroke="#facc15" stroke-width="1.5"/>
+      <text x="150" y="125" fill="#e5d5b5" font-size="9" text-anchor="middle">Concentric lamellae &amp; central Haversian canal</text>
+    </svg>`
+  },
+  cell: {
+    title: 'Eukaryotic Cell & Mitochondrion',
+    scale: 'Tissue → Cell (~10–30 µm) → Organelles → ATP Synthase (nm)',
+    desc: 'The nucleus stores DNA; rough ER and ribosomes synthesize proteins; Golgi packages them; mitochondria generate cellular ATP through oxidative phosphorylation.',
+    svg: `<svg class="micro-svg" viewBox="0 0 300 130">
+      <ellipse cx="150" cy="65" rx="110" ry="50" fill="#102030" stroke="#38bdf8" stroke-width="2.5"/>
+      <circle cx="120" cy="65" r="26" fill="#231c3d" stroke="#a78bfa" stroke-width="2"/>
+      <ellipse cx="205" cy="58" rx="22" ry="11" fill="#3f1e14" stroke="#f97316" stroke-width="2"/>
+      <text x="120" y="69" fill="#ddd6fe" font-size="9" text-anchor="middle">Nucleus</text>
+      <text x="205" y="84" fill="#fdba74" font-size="9" text-anchor="middle">Mitochondrion</text>
+    </svg>`
+  }
+};
+
+function renderMicro() {
+  const d = MICRO_DATA[$('microSelect').value];
+  $('microDiagram').innerHTML = d.svg;
+  $('microInfo').innerHTML = `<div class="card-title">${d.title}</div><div style="font-size:11px;color:var(--accent);margin-bottom:5px">${d.scale}</div><div style="font-size:12px;color:var(--muted)">${d.desc}</div>`;
+}
+$('microSelect').onchange = renderMicro;
+renderMicro();
+
+// Tabs
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    $('tab-' + btn.dataset.tab).classList.add('active');
+  };
+});
+
+function describeStructure(m) {
+  const low = m.name.toLowerCase();
+  const sysKey = m.groups[0][0];
+  const sys = SYSTEM_INFO[sysKey] || SYSTEM_INFO['O'];
+  const side = /\.l(\b|$)/i.test(m.name) ? 'Left' : /\.r(\b|$)/i.test(m.name) ? 'Right' : 'Midline / Bilateral';
+  const cleanName = m.name.replace(/\.(l|r|ol|or|el|er)$/i, '').replace(/^\(|\)$/g, '');
+  let region = m.groups[0];
+  let role = sys.role, blood = sys.blood, nerve = sys.nerve;
+  for (const [k, r, fn, b, n] of CURATED) {
+    if (low.includes(k)) { region = r; role = fn; blood = b; nerve = n; break; }
+  }
+  return { cleanName, side, system: m.groups.join(', '), region, role, blood, nerve };
+}
+
+function updateInfoPanel(i) {
+  const m = M[i];
+  if (!m) return;
+  const d = describeStructure(m);
+  $('infoName').textContent = d.cleanName;
+  $('infoSummary').textContent = d.role;
+  $('infoMeta').innerHTML = `
+    <div class="meta-k">System</div><div>${d.system}</div>
+    <div class="meta-k">Region</div><div>${d.region}</div>
+    <div class="meta-k">Side</div><div>${d.side}</div>
+    <div class="meta-k">Blood supply</div><div>${d.blood}</div>
+    <div class="meta-k">Innervation</div><div>${d.nerve}</div>
+  `;
+  $('tag').innerHTML = `${d.cleanName}<small>${d.system} · ${d.side}</small>`;
+}
+
+$('speakBtn').onclick = () => {
+  if (selected < 0 || !('speechSynthesis' in window)) return;
+  const d = describeStructure(M[selected]);
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(`${d.cleanName}. Part of ${d.system}. ${d.role}`);
+  speechSynthesis.speak(u);
+};
+$('focusBtn').onclick = () => {
+  if (selected < 0) return;
+  focus = [...M[selected].center];
+  zoom = Math.max(zoom, 3.8);
+  panX = panY = 0;
+  dirty = true;
+};
+
+function fail(e) {
+  $('status').textContent = 'Load error';
+  $('loaderText').textContent = String(e);
+}
+
+async function loadGeometryParts() {
+  const parts = ['geometry.bin.part0', 'geometry.bin.part1', 'geometry.bin.part2', 'geometry.bin.part3', 'geometry.bin.part4'];
+  let loaded = 0;
+  const bufs = await Promise.all(parts.map(async p => {
+    const r = await fetch(p);
+    if (!r.ok) throw Error('Failed to load ' + p);
+    const b = await r.arrayBuffer();
+    loaded++;
+    $('bar').style.width = Math.round((loaded / parts.length) * 100) + '%';
+    $('loaderText').textContent = `Downloaded ${loaded} / ${parts.length} geometry chunks…`;
+    return b;
+  }));
+  const total = bufs.reduce((s, b) => s + b.byteLength, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const b of bufs) { out.set(new Uint8Array(b), off); off += b.byteLength; }
+  return out.buffer;
+}
+
+async function init() {
+  if (!gl) throw Error('WebGL 2 is required by your browser.');
+  const [meta, bin] = await Promise.all([
+    fetch('structures.json').then(r => r.json()),
+    loadGeometryParts()
+  ]);
+  M = meta;
+  $('loader').style.display = 'none';
+
+  const vs = `#version 300 es
+  in vec3 p;
+  uniform vec3 focus, offset;
+  uniform vec2 rot, pan;
+  uniform float scale, aspect, pulse;
+  out vec3 world, eye;
+  void main() {
+    vec3 wp = p + offset;
+    if (pulse != 0.0) {
+      wp += (p - focus) * pulse;
+    }
+    world = wp;
+    vec3 q = wp - focus;
+    float a = rot.x, b = rot.y;
+    vec3 r = vec3(cos(a)*q.x - sin(a)*q.y, sin(a)*q.x + cos(a)*q.y, q.z);
+    eye = vec3(r.x, cos(b)*r.z - sin(b)*r.y, sin(b)*r.z + cos(b)*r.y);
+    gl_Position = vec4(eye.x*scale/aspect + pan.x, eye.y*scale + pan.y, eye.z*0.35, 1.0);
+  }`;
+
+  const fs = `#version 300 es
+  precision highp float;
+  in vec3 world, eye;
+  uniform vec4 color, capColor, clip;
+  uniform int picking, solidCaps;
+  out vec4 outColor;
+  void main() {
+    if (dot(world, clip.xyz) > clip.w) discard;
+    if (picking == 1) { outColor = color; return; }
+    vec3 n = normalize(cross(dFdx(eye), dFdy(eye)));
+    float l = 0.42 + 0.58 * abs(dot(n, normalize(vec3(-0.4, 0.6, -1.0))));
+    vec3 base = (!gl_FrontFacing && solidCaps == 1 && clip.w < 50.0) ? capColor.rgb : color.rgb * l;
+    outColor = vec4(base, color.a);
+  }`;
+
+  function shader(t, s) {
+    const h = gl.createShader(t);
+    gl.shaderSource(h, s);
+    gl.compileShader(h);
+    if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h));
+    return h;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, shader(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+
+  const loc = gl.getAttribLocation(prog, 'p');
+  const u = {};
+  for (const k of ['focus','offset','rot','pan','scale','aspect','pulse','color','capColor','clip','picking','solidCaps']) {
+    u[k] = gl.getUniformLocation(prog, k);
+  }
+
+  const groupCounts = {};
+  for (const m of M) {
+    const g = m.groups[0];
+    groupCounts[g] = (groupCounts[g] || 0) + 1;
+  }
+  const groups = Object.keys(groupCounts).sort();
+
+  for (let i = 0; i < M.length; i++) {
+    const m = M[i];
+    m.vao = gl.createVertexArray();
+    gl.bindVertexArray(m.vao);
+    const vb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(bin, m.offset, m.nv * 3), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(bin, m.offset + m.nv * 12, m.ni), gl.STATIC_DRAW);
+
+    const k = m.groups[0][0];
+    m.tint = PALETTE[k] || m.color;
+    m.cap = CAP_PALETTE[k] || [0.55, 0.25, 0.22];
+    if (k === '5' && /vein|vena/i.test(m.name)) {
+      m.tint = [0.22, 0.44, 0.85];
+      m.cap = [0.10, 0.24, 0.52];
+    }
+    m.isHeart = /heart|ventricle|atrium|coronary/i.test(m.name);
+    m.isLung = /lung|pulmonary|diaphragm|bronch/i.test(m.name);
+    m.isNerve = k === '7';
+    m.isDigest = /stomach|intestin|colon|duoden|jejun|ileum|esophag/i.test(m.name);
+  }
+
+  for (const g of groups) {
+    const row = document.createElement('label');
+    row.className = 'layer-item';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = g.startsWith('1:');
+    cb.dataset.group = g;
+    if (cb.checked) enabled.add(g);
+    cb.onchange = () => { cb.checked ? enabled.add(g) : enabled.delete(g); dirty = true; };
+    const sw = document.createElement('span');
+    sw.className = 'swatch';
+    const col = PALETTE[g[0]] || [0.6, 0.6, 0.6];
+    sw.style.background = `rgb(${col.map(x => Math.round(x * 255)).join(',')})`;
+    const txt = document.createElement('span');
+    txt.textContent = g;
+    const cnt = document.createElement('span');
+    cnt.className = 'count';
+    cnt.textContent = groupCounts[g];
+    row.append(cb, sw, txt, cnt);
+    $('layers').append(row);
+  }
+
+  function syncLayers() {
+    for (const x of $('layers').querySelectorAll('input')) x.checked = enabled.has(x.dataset.group);
+    dirty = true;
+  }
+  function visible(m, i) {
+    return !hidden.has(i) && m.groups.some(g => enabled.has(g));
+  }
+
+  function draw(pick = false) {
+    const w = Math.max(1, Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2)));
+    const h = Math.max(1, Math.round(canvas.clientHeight * Math.min(devicePixelRatio, 2)));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0.043, 0.067, 0.094, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+
+    gl.uniform3fv(u.focus, focus);
+    gl.uniform2f(u.rot, yaw, pitch);
+    gl.uniform2f(u.pan, panX, panY);
+    gl.uniform1f(u.scale, zoom);
+    gl.uniform1f(u.aspect, w / h);
+
+    const a = +$('angle').value * Math.PI / 180;
+    const plane = +$('plane').value;
+    const n = [[0,0,0],[1,0,0],[0,1,0],[0,0,1],[Math.cos(a),0,Math.sin(a)]][plane];
+    const sign = $('flip').checked ? -1 : 1;
+    const pos = +$('cut').value * (plane === 3 ? 0.9 : 0.45) + (plane === 3 ? 0.85 : plane === 4 ? 0.85 * n[2] : 0);
+    gl.uniform4f(u.clip, n[0]*sign, n[1]*sign, n[2]*sign, plane ? pos * sign : 100);
+    gl.uniform1i(u.picking, pick ? 1 : 0);
+    gl.uniform1i(u.solidCaps, $('solidCaps').checked ? 1 : 0);
+
+    for (let pass = 0; pass < (pick ? 1 : 2); pass++) {
+      if (pass) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
+      for (let i = 0; i < M.length; i++) {
+        const m = M[i];
+        if (!visible(m, i)) continue;
+        const op = alpha.get(i) ?? 1;
+        if (!pick && ((op < 1) !== Boolean(pass))) continue;
+
+        let ox = 0, oy = 0, oz = 0, pulse = 0;
+        if (explodeAmt > 0) {
+          ox = (m.center[0]) * explodeAmt;
+          oy = (m.center[1]) * explodeAmt;
+          oz = (m.center[2] - 0.85) * explodeAmt * 0.45;
+        }
+        let tint = m.tint;
+        if (physMode === 'heart' && m.isHeart) pulse = 0.018 * Math.pow(Math.max(0, Math.sin(physTime * 6.5)), 4);
+        else if (physMode === 'breath' && m.isLung) pulse = 0.025 * Math.sin(physTime * 1.8);
+        else if (physMode === 'nerve' && m.isNerve && !pick) {
+          const glow = 0.5 + 0.5 * Math.sin(physTime * 7.0 - m.center[2] * 10.0);
+          tint = [tint[0] + 0.25 * glow, tint[1] + 0.25 * glow, tint[2]];
+        } else if (physMode === 'digest' && m.isDigest) {
+          pulse = 0.014 * Math.sin(physTime * 4.0 + m.center[2] * 12.0);
+        }
+
+        gl.uniform3f(u.offset, ox, oy, oz);
+        gl.uniform1f(u.pulse, pulse);
+        gl.uniform4f(u.capColor, m.cap[0], m.cap[1], m.cap[2], op);
+        const k = i + 1;
+        const col = pick
+          ? [(k & 255) / 255, ((k >> 8) & 255) / 255, ((k >> 16) & 255) / 255, 1]
+          : [...(i === selected ? [1.0, 0.78, 0.22] : tint), op];
+        gl.uniform4fv(u.color, col);
+        gl.bindVertexArray(m.vao);
+        gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_INT, 0);
+      }
+    }
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  function frame(ts) {
+    const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0);
+    lastTs = ts;
+    if (physMode !== 'off' && !physPaused) {
+      physTime += dt * +$('physSpeed').value;
+      dirty = true;
+    }
+    if (dirty) { draw(false); dirty = false; }
+    requestAnimationFrame(frame);
+  }
+
+  function select(i) {
+    selected = i;
+    if (M[i]) {
+      $('opacity').value = alpha.get(i) ?? 1;
+      $('opVal').textContent = Math.round((alpha.get(i) ?? 1) * 100) + '%';
+      updateInfoPanel(i);
+    }
+    dirty = true;
+  }
+
+  // Search
+  $('search').oninput = () => {
+    const q = $('search').value.toLowerCase().trim();
+    $('results').replaceChildren();
+    if (!q) return;
+    M.map((m, i) => [m, i]).filter(([m]) => m.name.toLowerCase().includes(q)).slice(0, 80).forEach(([m, i]) => {
+      const b = document.createElement('button');
+      b.textContent = m.name.replace(/\.(l|r)$/i, '');
+      b.onclick = () => {
+        m.groups.forEach(g => enabled.add(g));
+        hidden.delete(i);
+        select(i);
+        syncLayers();
+      };
+      $('results').append(b);
+    });
+  };
+
+  // Controls
+  $('all').onclick = () => { enabled = new Set(groups); syncLayers(); };
+  $('none').onclick = () => { enabled.clear(); syncLayers(); };
+  $('defaultView').onclick = () => { enabled = new Set(groups.filter(g => g.startsWith('1:'))); syncLayers(); };
+  $('explode').oninput = () => { explodeAmt = +$('explode').value; $('explodeVal').textContent = Math.round(explodeAmt * 100) + '%'; dirty = true; };
+  $('opacity').oninput = () => {
+    const v = +$('opacity').value;
+    $('opVal').textContent = Math.round(v * 100) + '%';
+    if (selected >= 0) alpha.set(selected, v);
+    dirty = true;
+  };
+  $('hide').onclick = () => {
+    if (selected >= 0) { undoStack.push(['hide', selected]); hidden.add(selected); dirty = true; }
+  };
+  $('undo').onclick = () => {
+    const last = undoStack.pop();
+    if (!last) return;
+    if (last[0] === 'hide') hidden.delete(last[1]);
+    else if (last[0] === 'isolate') hidden = last[1];
+    dirty = true;
+  };
+  $('restore').onclick = () => { hidden.clear(); alpha.clear(); undoStack = []; dirty = true; };
+  $('isolate').onclick = () => {
+    if (selected < 0) return;
+    undoStack.push(['isolate', new Set(hidden)]);
+    hidden = new Set(M.map((_, i) => i).filter(i => i !== selected));
+    focus = [...M[selected].center];
+    zoom = 3.8; panX = panY = 0; dirty = true;
+  };
+  for (const id of ['plane','cut','angle','flip','solidCaps']) {
+    $(id).oninput = () => {
+      $('cutVal').textContent = (+$('cut').value).toFixed(2);
+      $('angleVal').textContent = $('angle').value + '°';
+      dirty = true;
+    };
+  }
+
+  // Physiology buttons
+  const PHYS_DESC = {
+    off: ['Off', 'Select a physiological mode to animate live organ motion or signal propagation.'],
+    heart: ['Heartbeat & Cardiac Cycle', 'Pulses heart chambers and coronary vessels cyclically. Enable Cardiovascular system to inspect.'],
+    breath: ['Breathing & Lung Expansion', 'Expands lungs, bronchi, and diaphragm rhythmically. Enable Visceral systems to inspect.'],
+    nerve: ['Nerve Signal Propagation', 'Sends luminous depolarization waves along cranial and peripheral nerves. Enable Nervous system.'],
+    digest: ['Digestive Peristalsis', 'Animates rhythmic contractile waves through stomach and intestinal segments. Enable Visceral systems.']
+  };
+  document.querySelectorAll('.phys-btn').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.phys-btn').forEach(x => x.classList.remove('active-pill'));
+      b.classList.add('active-pill');
+      physMode = b.dataset.phys;
+      $('physTitle').textContent = PHYS_DESC[physMode][0];
+      $('physDesc').textContent = PHYS_DESC[physMode][1];
+      dirty = true;
+    };
+  });
+  $('physSpeed').oninput = () => { $('speedVal').textContent = (+$('physSpeed').value).toFixed(1) + '×'; };
+  $('physPause').onclick = () => { physPaused = !physPaused; $('physPause').textContent = physPaused ? 'Resume' : 'Pause'; };
+
+  // Quiz
+  let quizTarget = -1, quizRight = 0, quizTotal = 0;
+  $('quizNew').onclick = () => {
+    const pool = M.map((m, i) => [m, i]).filter(([m, i]) => visible(m, i) && m.name.length > 4);
+    const activePool = pool.length >= 4 ? pool : M.map((m, i) => [m, i]);
+    const pick = activePool[Math.floor(Math.random() * activePool.length)];
+    quizTarget = pick[1];
+    pick[0].groups.forEach(g => enabled.add(g));
+    hidden.delete(quizTarget);
+    syncLayers();
+    select(quizTarget);
+    focus = [...pick[0].center];
+    zoom = 3.2; panX = panY = 0; dirty = true;
+
+    const opts = [pick];
+    while (opts.length < 4) {
+      const cand = activePool[Math.floor(Math.random() * activePool.length)];
+      if (!opts.some(o => o[1] === cand[1])) opts.push(cand);
+    }
+    opts.sort(() => Math.random() - 0.5);
+    $('quizPrompt').textContent = 'Which structure is highlighted in gold on the 3D model?';
+    $('quizFeedback').textContent = '';
+    $('quizOptions').replaceChildren();
+    for (const [m, idx] of opts) {
+      const btn = document.createElement('button');
+      btn.className = 'quiz-opt';
+      btn.textContent = m.name.replace(/\.(l|r)$/i, '');
+      btn.onclick = () => {
+        quizTotal++;
+        if (idx === quizTarget) {
+          quizRight++;
+          btn.classList.add('correct');
+          $('quizFeedback').textContent = 'Correct!';
+        } else {
+          btn.classList.add('wrong');
+          $('quizFeedback').textContent = 'Incorrect — answer: ' + M[quizTarget].name.replace(/\.(l|r)$/i, '');
+        }
+        $('quizScore').textContent = `${quizRight} / ${quizTotal}`;
+        document.querySelectorAll('.quiz-opt').forEach(x => x.disabled = true);
+      };
+      $('quizOptions').append(btn);
+    }
+  };
+
+  // Camera
+  $('front').onclick = () => { yaw = 0; pitch = 0; dirty = true; };
+  $('back').onclick = () => { yaw = Math.PI; pitch = 0; dirty = true; };
+  $('side').onclick = () => { yaw = Math.PI / 2; pitch = 0; dirty = true; };
+  $('zoomIn').onclick = () => { zoom = Math.min(30, zoom * 1.25); dirty = true; };
+  $('zoomOut').onclick = () => { zoom = Math.max(0.3, zoom / 1.25); dirty = true; };
+  $('reset').onclick = () => { yaw = pitch = panX = panY = 0; zoom = 1; focus = [0, 0, 0.85]; dirty = true; };
+
+  let drag = null;
+  canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, total: 0 }; };
+  canvas.onpointermove = e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.total += Math.abs(dx) + Math.abs(dy);
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (e.shiftKey) { panX += dx / canvas.clientWidth * 2; panY -= dy / canvas.clientHeight * 2; }
+    else { yaw += dx * 0.008; pitch = Math.max(-1.55, Math.min(1.55, pitch + dy * 0.008)); }
+    dirty = true;
+  };
+  canvas.onpointerup = e => {
+    if (drag && drag.total < 5) {
+      draw(true);
+      const r = canvas.getBoundingClientRect();
+      const px = new Uint8Array(4);
+      gl.readPixels(
+        Math.floor((e.clientX - r.left) * canvas.width / r.width),
+        Math.floor((r.bottom - e.clientY) * canvas.height / r.height),
+        1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px
+      );
+      const idx = px[0] + 256 * px[1] + 65536 * px[2] - 1;
+      if (idx >= 0 && idx < M.length) select(idx);
+      dirty = true;
+    }
+    drag = null;
+  };
+  canvas.onpointercancel = () => drag = null;
+  canvas.onwheel = e => { e.preventDefault(); zoom = Math.max(0.3, Math.min(30, zoom * Math.exp(-e.deltaY * 0.001))); dirty = true; };
+  new ResizeObserver(() => dirty = true).observe(canvas);
+
+  $('status').textContent = M.length.toLocaleString() + ' structures ready';
+  $('tag').innerHTML = 'Skeletal system<small>Tap any structure to inspect · Drag to rotate</small>';
+  requestAnimationFrame(frame);
+}
+
+init().catch(fail);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
