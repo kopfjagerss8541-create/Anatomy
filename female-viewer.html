@@ -422,7 +422,7 @@ loader.load(
         const col = organColor(obj.name, sys);
         const isSkin = sys.startsWith('12:');
         if (isSkin && obj.geometry) {
-          obj.scale.multiply(new THREE.Vector3(1.06, 1.015, 1.08));
+          obj.scale.multiply(new THREE.Vector3(1.10, 1.02, 1.14));
         }
         const mat = new THREE.MeshStandardMaterial({
           color: col,
@@ -430,8 +430,8 @@ loader.load(
           roughness: sys.startsWith('1:') ? 0.62 : (sys.startsWith('3:') || sys.startsWith('4:')) ? 0.35 : 0.52,
           metalness: 0.04,
           side: THREE.DoubleSide,
-          transparent: isSkin,
-          opacity: isSkin ? 0.20 : 1.0,
+          transparent: false,
+          opacity: 1.0,
           clippingPlanes: [clipPlane]
         });
         obj.material = mat;
