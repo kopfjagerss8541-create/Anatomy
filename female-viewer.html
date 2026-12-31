@@ -377,7 +377,7 @@ function pretty(name) {
 }
 function findSys(obj) {
   const n = (obj.name || '').toLowerCase();
-  if (n === 'skin') return '12: Skin (Surface)';
+  if (n.includes('skin') || (obj.parent && (obj.parent.name || '').toLowerCase().includes('skin'))) return '12: Skin (Surface)';
   if (n === 'heart' || n === 'coronary_arteries') return '5: Heart';
   if (/vein|vena_cava/.test(n)) return '4: Veins';
   if (/aorta|arter|carotid|pulmonary_vessels/.test(n)) return '3: Arteries';
